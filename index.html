@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.2-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.4-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -168,7 +168,7 @@ const ioOf=n=>{const S=SET(),o=(S.d[baseOf(n)]||{}).io;return o==null?!!S.io:!!o
 const dueOf=it=>(store.due||{})[nkey(it)]||'';
 const rnd=d=>d?setTimeout(render,400):render();
 const isAuto=n=>!!(n&&((store.sa||{})[sid(title)]||{})[n]);
-function setDue(it,v,d,n){store.due=store.due||{};const k=nkey(it);if(v==='')delete store.due[k];else{const t=tmin(v);if(t==null){toast('Wpisz godzinę, np. 06:30');return}store.due[k]=hmf(t)}persist();if(isAuto(n)){if(d)setTimeout(()=>autoStart(n),400);else autoStart(n);return}rnd(d)}
+function setDue(it,v,d,n){store.due=store.due||{};const k=nkey(it);if(v==='')delete store.due[k];else{const t=tmin(v);if(t==null){toast('Wpisz godzinę, np. 06:30');return}store.due[k]=hmf(t)}persist();if(n&&lists[n]&&(v!==''||isAuto(n))){if(d)setTimeout(()=>autoStart(n),400);else autoStart(n);return}rnd(d)}
 function etaMap(n,sto){const S=SET(),m=new Map(),st=sto??startOf(n),ig=tmin(S.t)??360;let t=st,prev=String(S.a||'').trim()?WH:null;let ld=-1;if(S.dz)lists[n].forEach((x,k)=>{if(tmin(dueOf(x))!=null)ld=k});lists[n].forEach((it,k)=>{let ws=null,we=null;if(!it.helper){ws=tmin(g(it,'StartTidspkt.'));we=tmin(g(it,'SlutTidspkt.'))}
 if(we!=null&&we<=ig){ws=null;we=null}const dm=tmin(dueOf(it));let ws0=null,we0=null;if(dm!=null){ws=null;we=dm}else if(ioOf(n)){ws=null;we=null}else if(k<ld){ws0=ws;we0=we;ws=null;we=null}const ps=coordOf(it);let tr=0;if(prev&&ps&&(+S.tv)>0)tr=Math.round(driveMin(prev,ps));if(ps)prev=ps;let a=t+tr,wt=0;if(ws!=null&&a<ws&&!S.nw){wt=ws-a;a=ws}const sv=Math.round(svcOf(it));const miss=(we0!=null&&a>we0)||(ws0!=null&&a<ws0);m.set(it,{eta:hmf(a),end:we!=null?hmf(we):'',bad:we!=null&&a>we,miss,w0:miss?(ws0!=null?hmf(ws0):'')+'–'+(we0!=null?hmf(we0):''):'',sv,tr,wt,wo:ws!=null?hmf(ws):'',fin:a+sv});t=a+sv});return m}
 function limInfo(n){const S=SET(),o=(S.d||{})[baseOf(n)]||{},lp=+(o.p||S.lp)||0,lk=+(o.k||S.lk)||0,L=lists[n];const pe=L.reduce((t,x)=>t+qv(x,'AntalPaller')+qv(x,'AntalHalvPaller')/2+qv(x,'AntalBure')/2,0),kg=L.reduce((t,x)=>t+qv(x,'BruttoKg.'),0);return{pe,kg,lp,lk,op:!!(lp&&pe>lp),ok:!!(lk&&kg>lk)}}
@@ -314,8 +314,7 @@ else{const e=hist[k];if(e){d=pick(e.w[wd]||{})||pick(e.a);if(d){o=e.r[1]?e.r[0]/
 if(d){it.o=o;lists[d].push(it)}else keep.push(it)});
 pool=keep;
 drivers.forEach(n=>{lists[n].sort((a,b)=>(a.o??.5)-(b.o??.5))});
-drivers.forEach(n=>{(day.h[n]||[]).forEach(x=>{if(store.exc&&store.exc['h|'+norm(x.l)])return;const L=lists[n];let i=0;if(x.a){const j=L.findIndex(y=>!y.helper&&key(y)==x.a);i=j<0?L.length:j+1}
-while(L[i]&&L[i].helper)i++;L.splice(i,0,{id:++uid,helper:true,label:x.l,pal:x.p,ad:x.e||null,frost:!!x.f,q:x.q||null})})});return{nd,nh,np}}
+return{nd,nh,np}}
 function insIdx(it,n){const L=lists[n];const e=hist[key(it)];
 if(e&&e.r[1]&&!isExc(it)){const o=e.r[0]/e.r[1],m=L.filter(x=>!x.helper).length;let j=0,idx=-1;
 for(let i=0;i<L.length;i++){const x=L[i];if(x.helper)continue;const fo=x.o!=null?x.o:(j+.5)/Math.max(m,1);if(fo>o){idx=i;break}j++}
