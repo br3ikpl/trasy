@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.7-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.8-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -76,6 +76,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 </details>
 <div id="srch" class="card plain" style="padding:8px 10px;min-height:0"><div class="row" style="align-items:center;gap:6px"><input type="search" id="sq" placeholder="🔍 Szukaj: nazwa, adres, miasto, kod…" autocomplete="off" style="flex:1 1 auto;min-width:0"><button class="s" id="sx" hidden>✕</button></div><div class="sg" id="sr"></div></div>
 <div id="app"></div>
+<div id="seen" class="card plain mu" hidden style="line-height:1.6"></div>
 <div id="toast" hidden></div>
 <div id="mdlg" hidden style="position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:380px;width:100%;margin:0"><b id="mdt"></b>
 <div class="mu" style="margin-top:8px">Do:</div><div class="row" style="margin-top:2px"><textarea id="mdto" rows="1" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1;min-width:0;width:auto;resize:none;overflow:hidden;font:inherit;line-height:1.35"></textarea><button class="s keep" id="mdcto">Kopiuj</button></div>
@@ -128,16 +129,25 @@ liveUnsub=liveDoc.onSnapshot(s=>{if(title!==myT)return;
 if(first){if(!s.exists&&s.metadata.fromCache)return;first=false;if(s.exists){const d=s.data()||{};liveT=d.t||0;if(d.json&&d.json!==stSig()){liveApply(d,false);toast('Ta trasa jest już we wspólnej bazie – pokazuję wspólną wersję'+(d.who?' (ostatnio zmieniał: '+d.who+')':'')+'.',8000)}else liveSig=stSig()}liveReady=true;if(!s.exists)liveTick();return}
 if(!s.exists||s.metadata.hasPendingWrites)return;const d=s.data()||{};if(d.by===CID||(d.t||0)<=liveT)return;liveT=d.t||0;if(liveBusy()){livePend=d;return}liveApply(d,true)},
 e=>{shState('Wspólna trasa: połączenie przerwane ('+((e&&e.code)||'błąd')+') – odśwież aplikację.')})}
+let seenU=null;
+function seenName(e){e=String(e||'').toLowerCase();const M=store.mail||{},d=M.d||{};for(const n in d)if(String(d[n]||'').toLowerCase()===e)return n;if(M.me&&String(M.me.e||'').toLowerCase()===e)return 'Grzegorz';return e.split('@')[0]||'?'}
+function seenRender(){const el=document.getElementById('seen');if(!el||!seenU)return;el.textContent='';if(!seenU.length){el.hidden=true;return}el.hidden=false;
+const names=seenU.map(x=>seenName(x.e)),ini=names.map((n,i)=>{let k=1;while(k<n.length&&names.some((m,j)=>j!==i&&m!==n&&m.slice(0,k).toLowerCase()===n.slice(0,k).toLowerCase()))k++;return n.slice(0,k).toUpperCase()});
+el.append(h('b',{},'Ostatnio w aplikacji'));const f=v=>String(v).padStart(2,'0');
+seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(h('div',{title:names[i]+' · '+x.e},ini[i]+' – '+f(d.getDate())+'.'+f(d.getMonth()+1)+'.'+d.getFullYear()+' '+f(d.getHours())+':'+f(d.getMinutes())+(now?' ● teraz':'')))})}
+function seenStart(fdb,me){if(!me)return;const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
+ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
+col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);seenRender()},()=>{});setInterval(seenRender,60e3)}
 const ready=(async()=>{try{if(typeof firebase==='undefined'){shState('Brak połączenia z Firebase – sprawdź internet i odśwież.');return}
 firebase.initializeApp(FB_CFG);const auth=firebase.auth(),fdb=firebase.firestore();
 const lg=()=>{const e=document.getElementById('lgE').value.trim(),p=document.getElementById('lgP').value,m=document.getElementById('lgM');if(!e||!p){m.textContent='Wpisz e-mail i hasło.';return}m.textContent='Loguję…';auth.signInWithEmailAndPassword(e,p).then(()=>{m.textContent=''}).catch(x=>{const c=x&&x.code||'';m.textContent=c.includes('invalid')||c.includes('wrong')||c.includes('not-found')?'Zły e-mail albo hasło.':c.includes('too-many')?'Za dużo prób – spróbuj za chwilę.':c.includes('network')?'Brak internetu.':'Błąd logowania ('+c+').'})};
 document.getElementById('lgB').onclick=lg;document.getElementById('lgP').onkeydown=e=>{if(e.key=='Enter')lg()};
 document.getElementById('lgOut').onclick=()=>askDlg('Wylogować?','Dane zostają we wspólnej bazie. Na tym telefonie trzeba będzie znów się zalogować.','Wyloguj',()=>{auth.signOut().then(()=>location.reload())});
-await waitUser(auth);shState('Łączę ze wspólną bazą…');
+const me=await waitUser(auth);shState('Łączę ze wspólną bazą…');
 dbCol=fdb.collection('wspolne');dbDoc=dbCol.doc('trasy2');const snap=await dbDoc.get();
 if(snap.exists){const o=await dbRead(dbCol,snap);if(o){dbRemoteU=o.u||0;if((o.u||0)>=(store.u||0))adopt(mergeLast(o,store));else{mergeLast(store,o);persist()}}}
 else if(!(snap.metadata&&snap.metadata.fromCache)){if(Object.keys(store.days).length||Object.keys(store.src).length||Object.keys(store.last||{}).length)persist()}
-shState('Wspólna baza: włączona. Zmiany widzą wszyscy zalogowani.');
+shState('Wspólna baza: włączona. Zmiany widzą wszyscy zalogowani.');try{seenStart(fdb,me)}catch(_){}
 dbUnsub=dbDoc.onSnapshot(async s=>{try{if(!s.exists||s.metadata.hasPendingWrites||s.metadata.fromCache)return;const o=await dbRead(dbCol,s);if(!o||(o.u||0)<=Math.max(dbRemoteU,store.u||0))return;dbRemoteU=o.u;if(dbPend!=null||dbBusy)return;
 adopt(mergeLast(o,store));try{localStorage.setItem(SK,JSON.stringify(store))}catch(_){}showHist();showLast();renderMail();try{renderSet()}catch(_){}toast('Wspólna baza: wczytano zmiany zapisane na innym telefonie.',6000)}catch(_){}},e=>{shState('Wspólna baza: połączenie przerwane ('+((e&&e.code)||'błąd')+') – odśwież aplikację.')})
 }catch(e){dbDoc=null;shState('Wspólna baza: nie udało się połączyć ('+((e&&(e.code||e.message))||'błąd')+'). Dane są tylko na tym telefonie.')}
