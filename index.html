@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.5-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.6-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -315,20 +315,26 @@ if(d){it.o=o;lists[d].push(it)}else keep.push(it)});
 pool=keep;
 drivers.forEach(n=>{try{lists[n]=orderItems(lists[n],n)}catch(e){lists[n].sort((a,b)=>(a.o??.5)-(b.o??.5))}});
 return{nd,nh,np}}
-function hOrderData(keys,n){const ks=new Set(keys),W=new Map(),b=baseOf(n),now=Date.now();
+function hOrderData(keys,n){const ks=new Set(keys),W=new Map(),kn=new Set(),b=baseOf(n),now=Date.now();
 const add=(a,c,w)=>{let m=W.get(a);if(!m){m=new Map();W.set(a,m)}m.set(c,(m.get(c)||0)+w)};
 for(const id in store.src){const s=store.src[id];if(!s||!s.r)continue;let age=1;const m=/^(\d{2})(\d{2})(\d{2})/.exec(id);if(m){const t=Date.UTC(2000+ +m[1],+m[2]-1,+m[3]),dd=(now-t)/864e5;if(dd>=0)age=Math.pow(.5,dd/90)}
 const by={};for(const r of s.r){if(!ks.has(r[0]))continue;(by[r[1]]=by[r[1]]||[]).push(r)}
-for(const d in by){const R=by[d];if(R.length<2)continue;R.sort((x,y)=>x[2]-y[2]);const sw=s.w===wd,sd=baseOf(d)===b,w=(sw&&sd?4:sw?1:sd?1.5:.5)*age;
-for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++)if(R[i][0]!==R[j][0])add(R[i][0],R[j][0],w)}}return W}
+for(const d in by){const R=by[d];const sw=s.w===wd,sd=baseOf(d)===b;if(sw&&sd)R.forEach(r=>kn.add(r[0]));if(R.length<2)continue;R.sort((x,y)=>x[2]-y[2]);const w=(sw&&sd?4:sw?1:sd?1.5:.5)*age;
+for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++)if(R[i][0]!==R[j][0])add(R[i][0],R[j][0],w)}}return{W,kn}}
 const hFo=x=>{if(x.it.o!=null)return x.it.o;const e=x.k&&hist[x.k];return e&&e.r[1]?e.r[0]/e.r[1]:.5};
 function mkP(W){return(a,c)=>{if(!a.k||!c.k||a.k===c.k){const fa=hFo(a),fc=hFo(c);return fa<fc?.75:fa>fc?.25:.5}const x=(W.get(a.k)||new Map()).get(c.k)||0,y=(W.get(c.k)||new Map()).get(a.k)||0,fa=hFo(a),fc=hFo(c),pr=fa<fc?1:fa>fc?0:.5;return(x+.6*pr)/(x+y+.6)}}
-function orderItems(items,n){if(items.length<2)return items.slice();const A=items.map(it=>({it,k:it.helper?null:key(it)}));const W=hOrderData(A.filter(x=>x.k).map(x=>x.k),n),P=mkP(W);
-A.forEach(a=>{a.s=0;A.forEach(c=>{if(c!==a)a.s+=P(a,c)})});A.sort((a,c)=>c.s-a.s);
-for(let t=0;t<A.length;t++){let ch=false;for(let i=0;i<A.length-1;i++)if(P(A[i],A[i+1])<.5){const z=A[i];A[i]=A[i+1];A[i+1]=z;ch=true}if(!ch)break}return A.map(x=>x.it)}
-function insIdxH(it,n){const L=lists[n],k=key(it);const W=hOrderData(L.filter(x=>!x.helper).map(key).concat([k]),n);if(!W.has(k)&&![...W.values()].some(m=>m.has(k)))return -1;
-const P=mkP(W),me={it,k},A=L.map(x=>({it:x,k:x.helper?null:key(x)}));let best=-1,bv=-1;
-for(let i=0;i<=A.length;i++){let v=0;for(let j=0;j<A.length;j++){if(!A[j].k)continue;v+=j<i?P(A[j],me):P(me,A[j])}if(v>bv+1e-9){bv=v;best=i}}return best}
+const DEPG=[55.7316,12.3633];
+function geoOf(x){if(x.it&&x.it.helper){const ad=x.it.ad;return ad&&ad.g?ad.g:null}const c=x.k&&store.cust&&store.cust[x.k];if(c&&c.g)return c.g;const la=+g(x.it,'Y-koordinat'),lo=+g(x.it,'X-koordinat');return la>50&&lo>5?[la,lo]:null}
+function km(a,c){const la=(a[0]+c[0])/2*Math.PI/180;return Math.hypot((a[0]-c[0])*111,(a[1]-c[1])*111*Math.cos(la))}
+function insBest(R,u,P){const gu=geoOf(u);let best=R.length,bv=-1e18;for(let p=0;p<=R.length;p++){let v=0;for(let j=0;j<R.length;j++)v+=j<p?P(R[j],u):P(u,R[j]);
+if(gu){const pv=p>0?geoOf(R[p-1]):DEPG,nx=p<R.length?geoOf(R[p]):null;let det=0;if(pv&&nx)det=km(pv,gu)+km(gu,nx)-km(pv,nx);else if(pv)det=km(pv,gu);v-=.2*det}if(v>bv+1e-9){bv=v;best=p}}return best}
+function bordaB(A,P){A=A.slice();A.forEach(a=>{a.s=0;A.forEach(c=>{if(c!==a)a.s+=P(a,c)})});A.sort((a,c)=>c.s-a.s);
+for(let t=0;t<A.length;t++){let ch=false;for(let i=0;i<A.length-1;i++)if(P(A[i],A[i+1])<.5){const z=A[i];A[i]=A[i+1];A[i+1]=z;ch=true}if(!ch)break}return A}
+function orderItems(items,n){if(items.length<2)return items.slice();const A=items.map(it=>({it,k:it.helper?null:key(it)}));const D=hOrderData(A.filter(x=>x.k).map(x=>x.k),n),P=mkP(D.W);
+const K=A.filter(x=>x.k&&D.kn.has(x.k)),U=A.filter(x=>!(x.k&&D.kn.has(x.k)));const R=bordaB(K,P);
+U.sort((a,c)=>hFo(a)-hFo(c)).forEach(u=>R.splice(insBest(R,u,P),0,u));return R.map(x=>x.it)}
+function insIdxH(it,n){const L=lists[n],k=key(it);const D=hOrderData(L.filter(x=>!x.helper).map(key).concat([k]),n),W=D.W;if(!W.has(k)&&![...W.values()].some(m=>m.has(k)))return -1;
+const A=L.map(x=>({it:x,k:x.helper?null:key(x)}));return insBest(A,{it,k},mkP(W))}
 function sortHist(n){commitActive();const L=lists[n];if(L.length<2)return;const m=L.filter(x=>!x.helper).length;let j=0;L.forEach(x=>{if(!x.helper){x.o=m>1?j/(m-1):.5;j++}});
 const hs=[];L.forEach((x,i)=>{if(x.helper)hs.push([i,x])});const R=orderItems(L.filter(x=>!x.helper),n);hs.forEach(([i,x])=>R.splice(Math.min(i,R.length),0,x));lists[n]=R;
 toast('Ułożono '+dLab(n)+' wg historii (kto zwykle jechał przed kim).',4000);if(isAuto(n))autoStart(n);else render()}
