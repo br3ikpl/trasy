@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.8-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.9-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -131,13 +131,13 @@ if(!s.exists||s.metadata.hasPendingWrites)return;const d=s.data()||{};if(d.by===
 e=>{shState('Wspólna trasa: połączenie przerwane ('+((e&&e.code)||'błąd')+') – odśwież aplikację.')})}
 let seenU=null;
 function seenName(e){e=String(e||'').toLowerCase();const M=store.mail||{},d=M.d||{};for(const n in d)if(String(d[n]||'').toLowerCase()===e)return n;if(M.me&&String(M.me.e||'').toLowerCase()===e)return 'Grzegorz';return e.split('@')[0]||'?'}
-function seenRender(){const el=document.getElementById('seen');if(!el||!seenU)return;el.textContent='';if(!seenU.length){el.hidden=true;return}el.hidden=false;
+let seenMe='';function seenRender(){const el=document.getElementById('seen');if(!el||!seenU)return;el.textContent='';const own=String(((store.mail||{}).me||{}).e||'').toLowerCase().trim();if(!seenU.length||!own||seenMe!==own){el.hidden=true;return}el.hidden=false;
 const names=seenU.map(x=>seenName(x.e)),ini=names.map((n,i)=>{let k=1;while(k<n.length&&names.some((m,j)=>j!==i&&m!==n&&m.slice(0,k).toLowerCase()===n.slice(0,k).toLowerCase()))k++;return n.slice(0,k).toUpperCase()});
 el.append(h('b',{},'Ostatnio w aplikacji'));const f=v=>String(v).padStart(2,'0');
 seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(h('div',{title:names[i]+' · '+x.e},ini[i]+' – '+f(d.getDate())+'.'+f(d.getMonth()+1)+'.'+d.getFullYear()+' '+f(d.getHours())+':'+f(d.getMinutes())+(now?' ● teraz':'')))})}
-function seenStart(fdb,me){if(!me)return;const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
+function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
-col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);seenRender()},()=>{});setInterval(seenRender,60e3)}
+col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);seenRender()},()=>{const el=document.getElementById('seen');if(el)el.hidden=true});setInterval(seenRender,60e3)}
 const ready=(async()=>{try{if(typeof firebase==='undefined'){shState('Brak połączenia z Firebase – sprawdź internet i odśwież.');return}
 firebase.initializeApp(FB_CFG);const auth=firebase.auth(),fdb=firebase.firestore();
 const lg=()=>{const e=document.getElementById('lgE').value.trim(),p=document.getElementById('lgP').value,m=document.getElementById('lgM');if(!e||!p){m.textContent='Wpisz e-mail i hasło.';return}m.textContent='Loguję…';auth.signInWithEmailAndPassword(e,p).then(()=>{m.textContent=''}).catch(x=>{const c=x&&x.code||'';m.textContent=c.includes('invalid')||c.includes('wrong')||c.includes('not-found')?'Zły e-mail albo hasło.':c.includes('too-many')?'Za dużo prób – spróbuj za chwilę.':c.includes('network')?'Brak internetu.':'Błąd logowania ('+c+').'})};
