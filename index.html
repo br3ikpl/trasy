@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.4-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.5-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -313,9 +313,26 @@ if(r&&lists[r.d]){d=r.d;o=r.f!=null?r.f:.5;nd++}
 else{const e=hist[k];if(e){d=pick(e.w[wd]||{})||pick(e.a);if(d){o=e.r[1]?e.r[0]/e.r[1]:.5;it.auto='h';nh++}}}
 if(d){it.o=o;lists[d].push(it)}else keep.push(it)});
 pool=keep;
-drivers.forEach(n=>{lists[n].sort((a,b)=>(a.o??.5)-(b.o??.5))});
+drivers.forEach(n=>{try{lists[n]=orderItems(lists[n],n)}catch(e){lists[n].sort((a,b)=>(a.o??.5)-(b.o??.5))}});
 return{nd,nh,np}}
-function insIdx(it,n){const L=lists[n];const e=hist[key(it)];
+function hOrderData(keys,n){const ks=new Set(keys),W=new Map(),b=baseOf(n),now=Date.now();
+const add=(a,c,w)=>{let m=W.get(a);if(!m){m=new Map();W.set(a,m)}m.set(c,(m.get(c)||0)+w)};
+for(const id in store.src){const s=store.src[id];if(!s||!s.r)continue;let age=1;const m=/^(\d{2})(\d{2})(\d{2})/.exec(id);if(m){const t=Date.UTC(2000+ +m[1],+m[2]-1,+m[3]),dd=(now-t)/864e5;if(dd>=0)age=Math.pow(.5,dd/90)}
+const by={};for(const r of s.r){if(!ks.has(r[0]))continue;(by[r[1]]=by[r[1]]||[]).push(r)}
+for(const d in by){const R=by[d];if(R.length<2)continue;R.sort((x,y)=>x[2]-y[2]);const sw=s.w===wd,sd=baseOf(d)===b,w=(sw&&sd?4:sw?1:sd?1.5:.5)*age;
+for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++)if(R[i][0]!==R[j][0])add(R[i][0],R[j][0],w)}}return W}
+const hFo=x=>{if(x.it.o!=null)return x.it.o;const e=x.k&&hist[x.k];return e&&e.r[1]?e.r[0]/e.r[1]:.5};
+function mkP(W){return(a,c)=>{if(!a.k||!c.k||a.k===c.k){const fa=hFo(a),fc=hFo(c);return fa<fc?.75:fa>fc?.25:.5}const x=(W.get(a.k)||new Map()).get(c.k)||0,y=(W.get(c.k)||new Map()).get(a.k)||0,fa=hFo(a),fc=hFo(c),pr=fa<fc?1:fa>fc?0:.5;return(x+.6*pr)/(x+y+.6)}}
+function orderItems(items,n){if(items.length<2)return items.slice();const A=items.map(it=>({it,k:it.helper?null:key(it)}));const W=hOrderData(A.filter(x=>x.k).map(x=>x.k),n),P=mkP(W);
+A.forEach(a=>{a.s=0;A.forEach(c=>{if(c!==a)a.s+=P(a,c)})});A.sort((a,c)=>c.s-a.s);
+for(let t=0;t<A.length;t++){let ch=false;for(let i=0;i<A.length-1;i++)if(P(A[i],A[i+1])<.5){const z=A[i];A[i]=A[i+1];A[i+1]=z;ch=true}if(!ch)break}return A.map(x=>x.it)}
+function insIdxH(it,n){const L=lists[n],k=key(it);const W=hOrderData(L.filter(x=>!x.helper).map(key).concat([k]),n);if(!W.has(k)&&![...W.values()].some(m=>m.has(k)))return -1;
+const P=mkP(W),me={it,k},A=L.map(x=>({it:x,k:x.helper?null:key(x)}));let best=-1,bv=-1;
+for(let i=0;i<=A.length;i++){let v=0;for(let j=0;j<A.length;j++){if(!A[j].k)continue;v+=j<i?P(A[j],me):P(me,A[j])}if(v>bv+1e-9){bv=v;best=i}}return best}
+function sortHist(n){commitActive();const L=lists[n];if(L.length<2)return;const m=L.filter(x=>!x.helper).length;let j=0;L.forEach(x=>{if(!x.helper){x.o=m>1?j/(m-1):.5;j++}});
+const hs=[];L.forEach((x,i)=>{if(x.helper)hs.push([i,x])});const R=orderItems(L.filter(x=>!x.helper),n);hs.forEach(([i,x])=>R.splice(Math.min(i,R.length),0,x));lists[n]=R;
+toast('Ułożono '+dLab(n)+' wg historii (kto zwykle jechał przed kim).',4000);if(isAuto(n))autoStart(n);else render()}
+function insIdx(it,n){try{const q=insIdxH(it,n);if(q>=0)return q}catch(e){}const L=lists[n];const e=hist[key(it)];
 if(e&&e.r[1]&&!isExc(it)){const o=e.r[0]/e.r[1],m=L.filter(x=>!x.helper).length;let j=0,idx=-1;
 for(let i=0;i<L.length;i++){const x=L[i];if(x.helper)continue;const fo=x.o!=null?x.o:(j+.5)/Math.max(m,1);if(fo>o){idx=i;break}j++}
 return idx<0?L.length:idx}
@@ -580,7 +597,7 @@ drivers.forEach(n=>{if(isExtra(n)&&!lists[n].length)return;const L=lists[n].filt
 const op=n in openD?openD[n]:false;
 A.append(h('div',Object.assign({class:'card plain dh'+(op?' open':''),'data-h':n,onclick:()=>{openD[n]=!op;render()}},op?{}:{'data-z':n,class:'zone card plain dh'}),h('span',{class:'ar'},op?'▾':'▸'),h('b',{},`${dLab(n)} (${lists[n].length})`),sentBadge(n),h('span',{class:'mu',style:'flex:1;text-align:right'+(wn(n)?';color:#e0a030':'')},lists[n].length?`P ${sum('AntalPaller')} · ½P ${sum('AntalHalvPaller')}${sum('AntalBure')?' · wózki '+sum('AntalBure'):''} · ${Math.round(sum('BruttoKg.'))} kg${hw(n)}`:(op?'':'przeciągnij tu miejsce'))));
 if(!op)return;
-A.append(optBox(n,lists[n].length&&n?startRow(n):null,h('div',{class:'row'},h('button',{class:'s',onclick:()=>sortPost(n)},'Sortuj wg kodu poczt.'),h('button',{class:'s'+(ioOf(n)?' p':''),title:'Okienka z CSV nie wpływają na obliczenia: bez czekania i ostrzeżeń. Liczą się tylko Twoje „najpóźniej”.',onclick:()=>{const S=SET(),b=baseOf(n);S.d[b]=S.d[b]||{};S.d[b].io=ioOf(n)?0:1;persist();if(isAuto(n))autoStart(n);else render()}},ioOf(n)?'✓ Ignoruję okna klientów':'Ignoruj okna klientów'),lists[baseOf(n)]&&lists[baseOf(n)+' (2)']&&lists[baseOf(n)].length&&lists[baseOf(n)+' (2)'].length?h('button',{class:'s',onclick:()=>swapRoute(baseOf(n),baseOf(n)+' (2)')},'⇅ Zamień trasę 1 ↔ 2'):null,routeLinks(n),lists[n].length?h('select',{onchange:e=>{if(e.target.value)swapRoute(n,e.target.value)}},h('option',{value:''},'Zmień kierowcę trasy…'),destList(n).map(d=>h('option',{value:d},(lists[d].length?'Zamień z: ':'Przenieś do: ')+dLab(d)))):null,!isExtra(n)&&lists[n].length>1?h('select',{onchange:e=>{if(e.target.value)splitRoute(n,+e.target.value)}},h('option',{value:''},'Podziel na 2 trasy…'),lists[n].slice(1).map((_,j)=>h('option',{value:j+2},'Od nr '+(j+2)+' → trasa 2'))):null,isExtra(n)?h('button',{class:'s',onclick:()=>{const b=baseOf(n);lists[b]=lists[b].concat(lists[n].splice(0));render()}},'Cofnij do trasy 1'):null)));
+A.append(optBox(n,lists[n].length&&n?startRow(n):null,h('div',{class:'row'},h('button',{class:'s',title:'Układa kolejność wg tego, kto zwykle jechał przed kim (najmocniej liczy się ten sam dzień tygodnia i ten sam kierowca)',onclick:()=>sortHist(n)},'↻ Ułóż wg historii'),h('button',{class:'s',onclick:()=>sortPost(n)},'Sortuj wg kodu poczt.'),h('button',{class:'s'+(ioOf(n)?' p':''),title:'Okienka z CSV nie wpływają na obliczenia: bez czekania i ostrzeżeń. Liczą się tylko Twoje „najpóźniej”.',onclick:()=>{const S=SET(),b=baseOf(n);S.d[b]=S.d[b]||{};S.d[b].io=ioOf(n)?0:1;persist();if(isAuto(n))autoStart(n);else render()}},ioOf(n)?'✓ Ignoruję okna klientów':'Ignoruj okna klientów'),lists[baseOf(n)]&&lists[baseOf(n)+' (2)']&&lists[baseOf(n)].length&&lists[baseOf(n)+' (2)'].length?h('button',{class:'s',onclick:()=>swapRoute(baseOf(n),baseOf(n)+' (2)')},'⇅ Zamień trasę 1 ↔ 2'):null,routeLinks(n),lists[n].length?h('select',{onchange:e=>{if(e.target.value)swapRoute(n,e.target.value)}},h('option',{value:''},'Zmień kierowcę trasy…'),destList(n).map(d=>h('option',{value:d},(lists[d].length?'Zamień z: ':'Przenieś do: ')+dLab(d)))):null,!isExtra(n)&&lists[n].length>1?h('select',{onchange:e=>{if(e.target.value)splitRoute(n,+e.target.value)}},h('option',{value:''},'Podziel na 2 trasy…'),lists[n].slice(1).map((_,j)=>h('option',{value:j+2},'Od nr '+(j+2)+' → trasa 2'))):null,isExtra(n)?h('button',{class:'s',onclick:()=>{const b=baseOf(n);lists[b]=lists[b].concat(lists[n].splice(0));render()}},'Cofnij do trasy 1'):null)));
 A.append(zone(n,lists[n]));
 if(lists[n].length)A.append(h('button',{class:'s p keep',style:'width:100%;padding:12px;margin:6px 0',onclick:()=>{openD[n]=false;render();setTimeout(()=>{const e=document.querySelector('#app [data-h="'+n+'"]');if(e)e.scrollIntoView({block:'start'})},60)}},'▴ Zwiń trasę: '+dLab(n)));
 const lab=h('input',{type:'text',placeholder:'Customer – wpisz kilka liter',style:'flex:1 1 170px;min-width:0'}),pal=h('input',{type:'number',placeholder:'P',min:'0'}),box=h('div',{class:'sg'});
