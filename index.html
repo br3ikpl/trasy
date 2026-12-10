@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.17-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.18-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -107,7 +107,10 @@ try{adopt(JSON.parse(localStorage.getItem(SK)))}catch(e){}
 drivers.forEach(n=>{if(!lists[n])lists[n]=[]});
 const FB_CFG={apiKey:"AIzaSyANl-IgKvxtUEhfLOh7ua2PlK0j4f67x0k",authDomain:"trasy-dk.firebaseapp.com",projectId:"trasy-dk",storageBucket:"trasy-dk.firebasestorage.app",messagingSenderId:"750190873283",appId:"1:750190873283:web:0431b94e12b48c88387076"};
 let dbRemoteU=0,dbUnsub=null;
-async function dbRead(col,snap){const d0=snap.data()||{};let j=d0.json;const np=+d0.parts||1;if(j&&np>1){const rs=await Promise.all(Array.from({length:np-1},(_,i)=>col.doc('trasy2_'+(i+1)).get()));j=j+rs.map(x=>(x.data()||{}).json||'').join('')}return j?JSON.parse(j):null}
+async function dbRead(col,snap){const d0=snap.data()||{};let j=d0.json;const np=+d0.parts||1;
+if(j&&np>1){if(d0.v){for(let t=0;t<3;t++){const rs=await Promise.all(Array.from({length:np-1},(_,i)=>col.doc('trasy2p_'+d0.v+'_'+(i+1)).get()));if(rs.every(x=>x.exists)){j=j+rs.map(x=>(x.data()||{}).json||'').join('');break}if(t==2)throw{code:'corrupt'};await new Promise(r=>setTimeout(r,800))}}
+else{const rs=await Promise.all(Array.from({length:np-1},(_,i)=>col.doc('trasy2_'+(i+1)).get()));j=j+rs.map(x=>(x.data()||{}).json||'').join('')}}
+if(!j)return null;try{return JSON.parse(j)}catch(e){throw{code:'corrupt'}}}
 function mergeLast(a,b){const L=Object.assign({},(a&&a.last)||{});const B=(b&&b.last)||{};for(const k in B){if(!L[k]||(B[k].t||0)>(L[k].t||0))L[k]=B[k]}Object.keys(L).sort((x,y)=>L[y].t-L[x].t).slice(5).forEach(k=>{delete L[k]});a.last=L;return a}
 function shState(t){const e=document.getElementById('shs');if(e)e.textContent=t}
 function waitUser(auth){return new Promise(res=>{let first=true;auth.onAuthStateChanged(u=>{if(u){document.getElementById('login').hidden=true;document.getElementById('accE').textContent=u.email||'';if(first){first=false;res(u)}}else{document.getElementById('login').hidden=false;shState('Nie zalogowano.')}})})}
@@ -138,7 +141,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+' os.).');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v9.17-fb';
+const APPV='v9.18-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -222,7 +225,9 @@ document.getElementById('lgB').onclick=lg;document.getElementById('lgP').onkeydo
 document.getElementById('lgOut').onclick=()=>askDlg('Wylogować?','Dane zostają we wspólnej bazie. Na tym telefonie trzeba będzie znów się zalogować.','Wyloguj',()=>{auth.signOut().then(()=>location.reload())});
 const me=await waitUser(auth);shState('Łączę ze wspólną bazą…');
 dbCol=fdb.collection('wspolne');dbDoc=dbCol.doc('trasy2');let snap;try{snap=await dbDoc.get()}catch(e){if(e&&e.code==='permission-denied'){dbCol=null;dbDoc=null;try{seenStart(fdb,me)}catch(_){}driverMode(fdb,me);return}throw e}
-if(snap.exists){const o=await dbRead(dbCol,snap);if(o){dbRemoteU=o.u||0;if((o.u||0)>=(store.u||0))adopt(mergeLast(o,store));else{mergeLast(store,o);persist()}}}
+if(snap.exists){let o=null,bad=false;try{o=await dbRead(dbCol,snap)}catch(e){if(e&&e.code==='corrupt')bad=true;else throw e}
+if(bad){if(Object.keys(store.days||{}).length||Object.keys(store.src||{}).length){persist();setTimeout(()=>toast('Wspólna baza była uszkodzona (dwa zapisy naraz) – naprawiono ją danymi z tego telefonu.',10000),500)}else shState('Wspólna baza jest uszkodzona, a na tym telefonie nie ma danych. Otwórz aplikację na telefonie z danymi albo przywróć kopię zapasową.')}
+if(o){dbRemoteU=o.u||0;if((o.u||0)>=(store.u||0))adopt(mergeLast(o,store));else{mergeLast(store,o);persist()}}}
 else if(!(snap.metadata&&snap.metadata.fromCache)){if(Object.keys(store.days).length||Object.keys(store.src).length||Object.keys(store.last||{}).length)persist()}
 shState('Wspólna baza: włączona. Zmiany widzą wszyscy zalogowani.');try{seenStart(fdb,me)}catch(_){}try{drvStart(fdb)}catch(_){}
 dbUnsub=dbDoc.onSnapshot(async s=>{try{if(!s.exists||s.metadata.hasPendingWrites||s.metadata.fromCache)return;const o=await dbRead(dbCol,s);if(!o||(o.u||0)<=Math.max(dbRemoteU,store.u||0))return;dbRemoteU=o.u;if(dbPend!=null||dbBusy)return;
@@ -435,7 +440,8 @@ return bi<0?L.length:bi+1}
 function insertNear(it,n){const L=lists[n];L.splice(insIdx(it,n),0,it)}
 function persist(){store.drivers=drivers;store.u=Date.now();const js=JSON.stringify(store);try{localStorage.setItem(SK,js)}catch(e){}
 if(dbDoc){clearTimeout(dbTimer);dbTimer=setTimeout(()=>{dbPend=js;dbFlush()},800)}}
-async function dbFlush(){if(dbBusy||dbPend==null||!dbDoc)return;dbBusy=true;const js=dbPend;dbPend=null;try{const C=70000,cuts=[0];while(cuts[cuts.length-1]+C<js.length){let c=cuts[cuts.length-1]+C;const cc=js.charCodeAt(c);if(cc>=0xDC00&&cc<=0xDFFF)c--;cuts.push(c)}cuts.push(js.length);const n=cuts.length-1;for(let i=n-1;i>=1;i--)await dbCol.doc('trasy2_'+i).set({json:js.slice(cuts[i],cuts[i+1])});await dbDoc.set({json:js.slice(0,cuts[1]),parts:n});dbWarned=false}catch(e){if(!dbWarned){dbWarned=true;try{toast('Nie udało się zapisać we wspólnej bazie ('+((e&&(e.code||e.message))||'błąd')+'). Dane są tylko w tej przeglądarce – zrób kopię zapasową.',15000)}catch(_){}}}dbBusy=false;if(dbPend!=null)dbFlush()}
+async function dbFlush(){if(dbBusy||dbPend==null||!dbDoc)return;dbBusy=true;const js=dbPend;dbPend=null;try{const C=70000,cuts=[0];while(cuts[cuts.length-1]+C<js.length){let c=cuts[cuts.length-1]+C;const cc=js.charCodeAt(c);if(cc>=0xDC00&&cc<=0xDFFF)c--;cuts.push(c)}cuts.push(js.length);const n=cuts.length-1,v=Date.now().toString(36)+Math.random().toString(36).slice(2,6),tt=Date.now();for(let i=n-1;i>=1;i--)await dbCol.doc('trasy2p_'+v+'_'+i).set({json:js.slice(cuts[i],cuts[i+1]),v,t:tt});await dbDoc.set({json:js.slice(0,cuts[1]),parts:n,v});dbWarned=false;setTimeout(()=>dbClean(v),5000)}catch(e){if(!dbWarned){dbWarned=true;try{toast('Nie udało się zapisać we wspólnej bazie ('+((e&&(e.code||e.message))||'błąd')+'). Dane są tylko w tej przeglądarce – zrób kopię zapasową.',15000)}catch(_){}}}dbBusy=false;if(dbPend!=null)dbFlush()}
+async function dbClean(v){try{const m0=await dbDoc.get();if(((m0.data&&m0.data())||{}).v!==v)return;const qs=await dbCol.get();const now=Date.now();for(const d of qs.docs){const id=d.id,x=d.data()||{};if(/^trasy2p_/.test(id)&&x.v!==v&&(now-(x.t||0))>180000)await dbCol.doc(id).delete();if(/^trasy2_\d+$/.test(id))await dbCol.doc(id).delete()}}catch(_){}}
 function save(){if(!loaded)return;const day=store.days[wd]=store.days[wd]||{c:{},h:{}};day.h={};day.u=Date.now();
 drivers.forEach(n=>{const L=lists[n],m=L.filter(x=>!x.helper&&!isExc(x)).length;let last=null,j=0;
 L.forEach(it=>{if(it.helper){if(!isExc(it))(day.h[n]=day.h[n]||[]).push({l:it.label,p:it.pal,a:last,e:it.ad||null,f:it.frost?1:0,q:it.q||null})}else{if(!it.auto&&!isExc(it))day.c[key(it)]={d:n,f:fr(j,m)};last=key(it);if(!isExc(it))j++}})});
