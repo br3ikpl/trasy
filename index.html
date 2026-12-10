@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.13-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.16-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -117,7 +117,7 @@ const CID=Math.random().toString(36).slice(2);
 const liveId=t=>'live_'+sid(t).replace(/[^a-z0-9_-]/gi,'_').slice(0,120);
 function liveBusy(){return !!drag||[...pool,...removed,...drivers.flatMap(n=>lists[n])].some(x=>x&&(x.ed||x.mvTo||x.qe))}
 function liveTick(){if(!dbCol||!loaded||!title||liveApplying)return;if(title!==liveTitle)liveStart();if(!liveReady)return;
-if(livePend&&!liveBusy()){const d=livePend;livePend=null;setTimeout(()=>{if((d.t||0)>=liveT)liveApply(d,true)},0);return}
+if(ordPend&&!liveBusy())setTimeout(ordFromDrivers,0);if(livePend&&!liveBusy()){const d=livePend;livePend=null;setTimeout(()=>{if((d.t||0)>=liveT)liveApply(d,true)},0);return}
 const s=stSig();if(s==null||s===liveSig)return;liveSig=s;drvDirty=true;clearTimeout(liveTimer);liveTimer=setTimeout(()=>livePush(s),600)}
 async function livePush(s){if(!liveDoc)return;const t=Date.now();liveT=t;try{const u=firebase.auth().currentUser;await liveDoc.set({json:s,title,wd,H:JSON.stringify(H||[]),uid,by:CID,who:(u&&u.email)||'',t})}catch(e){toast('Nie udało się zapisać zmian we wspólnej trasie ('+((e&&e.code)||'błąd')+').',8000)}}
 function liveApply(d,note){let o;try{o=JSON.parse(d.json)}catch(_){return}liveApplying=true;try{Object.keys(o.lists||{}).forEach(n=>{if(!drivers.includes(n))drivers.push(n)});fixOrder();
@@ -138,7 +138,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+' os.).');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v9.13-fb';
+const APPV='v9.16-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -156,31 +156,65 @@ const stab=v=>Array.isArray(v)?'['+v.map(stab).join(',')+']':v&&typeof v==='obje
 let drvDirty=false,drvT=null;
 function drvAuto(){if(!loaded||!title||liveApplying||!drvDirty||!dbCol)return;clearTimeout(drvT);drvT=setTimeout(async()=>{if(!loaded||!title)return;drvDirty=false;const M=(store.mail||{}).d||{},u=firebase.auth().currentUser,fdb=firebase.firestore();let n=0;
 for(const b of drivers.filter(x=>!isExtra(x))){const e=String(M[b]||'').trim().toLowerCase(),x=e&&DRV[e];if(!x||x.title!==title)continue;const r=drvRoutes(b);if(stab(r)===stab(x.routes||[]))continue;
-try{await fdb.collection('kierowcy').doc(e).set({routes:r,t:Date.now(),by:(u&&u.email)||''},{merge:true});n++}catch(_){}}},3000)}
+try{await fdb.collection('kierowcy').doc(e).set({routes:r,t:Date.now(),by:(u&&u.email)||'',lk:!!locked,ord:firebase.firestore.FieldValue.delete()},{merge:true});n++}catch(_){}}},3000)}
 async function pubDrivers(){if(!loaded||!dbCol)return;try{commitActive()}catch(_){}const M=(store.mail||{}).d||{},fdb=firebase.firestore(),u=firebase.auth().currentUser,ok=[],no=[],er=[];
 for(const b of drivers.filter(x=>!isExtra(x))){const ns=[b,b+' (2)'].filter(n=>lists[n]&&lists[n].length);if(!ns.length)continue;const e=String(M[b]||'').trim().toLowerCase();if(!e||!e.includes('@')){no.push(b);continue}
 try{const routes=drvRoutes(b);
 const ref=fdb.collection('kierowcy').doc(e);let done={};try{const s0=await ref.get();const d0=s0.exists?(s0.data()||{}):{};if(d0.title===title)done=d0.done||{}}catch(_){}
-await ref.set({name:b,title,t:Date.now(),by:(u&&u.email)||'',routes,done});ok.push(b)}catch(x){er.push(b+' ('+((x&&x.code)||'błąd')+')')}}
+await ref.set({name:b,title,t:Date.now(),by:(u&&u.email)||'',routes,done,lk:!!locked});ok.push(b)}catch(x){er.push(b+' ('+((x&&x.code)||'błąd')+')')}}
 toast((ok.length?'Udostępniono: '+ok.join(', ')+'.':'Nic nie udostępniono.')+(no.length?' Brak maila w Adresatach: '+no.join(', ')+'.':'')+(er.length?' Błąd: '+er.join(', ')+'.':''),9000);render()}
-function drvStart(fdb){fdb.collection('kierowcy').onSnapshot(qs=>{const o={};qs.docs.forEach(d=>{o[d.id]=d.data()});DRV=o;if(loaded&&!liveBusy())render()},()=>{})}
+function ordApply(stops,ord){if(!ord||!ord.length)return stops.slice();const pos=new Map(ord.map((k,i)=>[k,i]));return stops.map((s,i)=>({s,i})).sort((a,b)=>{const pa=pos.has(a.s.k)?pos.get(a.s.k):1e6+a.i,pb=pos.has(b.s.k)?pos.get(b.s.k):1e6+b.i;return pa-pb}).map(x=>x.s)}
+let ordPend=false;
+function ordFromDrivers(){if(!loaded||!title||!dbCol)return;if(liveBusy()){ordPend=true;return}ordPend=false;const M=(store.mail||{}).d||{};let ch=false;const who=[],clear=[];
+for(const b of drivers.filter(x=>!isExtra(x))){const e=String(M[b]||'').trim().toLowerCase(),x=e&&DRV[e];if(!x||x.title!==title||!x.ord)continue;let any=false;
+for(const n of[b,b+' (2)']){const L=lists[n];if(!L||!L.length)continue;const o=x.ord[dLab(n)];if(!o||!o.length)continue;const pos=new Map(o.map((k,i)=>[k,i]));
+const R=L.map((it,i)=>({it,i})).sort((a,c)=>{const pa=pos.has(hk(a.it))?pos.get(hk(a.it)):1e6+a.i,pc=pos.has(hk(c.it))?pos.get(hk(c.it)):1e6+c.i;return pa-pc}).map(z=>z.it);
+if(R.some((it,i)=>it!==L[i])){lists[n]=R;R.forEach(it=>{if(!it.helper)it.auto=false});ch=true;any=true}}
+if(any)who.push(b);else clear.push(e)}
+clear.forEach(e=>{firebase.firestore().collection('kierowcy').doc(e).set({ord:firebase.firestore.FieldValue.delete()},{merge:true}).catch(()=>{})});
+if(ch){toast('Kolejność zmieniona przez kierowcę: '+who.join(', ')+'.',6000);render()}}
+function drvStart(fdb){fdb.collection('kierowcy').onSnapshot(qs=>{const o={};qs.docs.forEach(d=>{o[d.id]=d.data()});DRV=o;if(loaded&&!liveBusy())render();setTimeout(ordFromDrivers,0)},()=>{})}
+let DV={all:{},me:'',open:null,ownOpen:true};
 function driverMode(fdb,me){DRVMODE=true;['menu','srch','app','bar','seen'].forEach(id=>{const e=document.getElementById(id);if(e)e.hidden=true});
-const h1=document.querySelector('h1');if(h1&&h1.firstChild)h1.firstChild.textContent='Moja trasa ';shState('Zalogowano: '+(me.email||''));
-let D=document.getElementById('drv');if(!D){D=h('div',{id:'drv'});document.getElementById('app').after(D)}D.textContent='Wczytuję trasę…';
-const ref=fdb.collection('kierowcy').doc(String(me.email||'').toLowerCase());
-ref.onSnapshot(s=>drvRender(D,ref,s.exists?s.data():null),e=>{D.textContent='Nie udało się wczytać trasy ('+((e&&e.code)||'błąd')+').'})}
-function drvRender(D,ref,x){D.textContent='';const out=h('button',{class:'s keep',style:'margin-top:18px',onclick:()=>firebase.auth().signOut().then(()=>location.reload())},'Wyloguj');
-if(!x||!x.routes||!x.routes.length){D.append(h('div',{class:'card plain'},'Nie masz jeszcze udostępnionej trasy.'),out);return}
-const done=x.done||{},all=x.routes.reduce((a,r)=>a+r.stops.length,0),dn=x.routes.reduce((a,r)=>a+r.stops.filter(s=>done[s.k]).length,0);const d=new Date(x.t),f=v=>String(v).padStart(2,'0');
-D.append(h('div',{class:'card plain'},h('b',{style:'font-size:17px'},x.title||'Trasa'),h('div',{class:'mu'},'Udostępniono '+f(d.getDate())+'.'+f(d.getMonth()+1)+' '+f(d.getHours())+':'+f(d.getMinutes())+' · dostarczono '+dn+' z '+all)));
-x.routes.forEach(r=>{D.append(h('div',{class:'sec'},h('h2',{},r.n),h('span',{class:'mu'},'start '+(r.start||''))));
-r.stops.forEach(s=>{const t=done[s.k],q=[];if(s.p)q.push('P '+s.p);if(s.hp)q.push('½P '+s.hp);if(s.bu)q.push('wózki '+s.bu);if(s.co)q.push('colli '+s.co);if(s.kg)q.push(s.kg+' kg');
-const tog=()=>{const fp=new firebase.firestore.FieldPath('done',s.k);ref.update(fp,t?firebase.firestore.FieldValue.delete():Date.now()).catch(e=>toast('Nie zapisano ('+((e&&e.code)||'błąd')+').',6000))};
-D.append(h('div',{class:'card plain',style:'min-height:0'+(t?';opacity:.55':'')},h('div',{class:'top'},h('div',{class:'nm'},s.nr+'. '+s.n),s.eta?h('span',{class:'b a'},'ok. '+s.eta):null),
+const h1=document.querySelector('h1');if(h1&&h1.firstChild)h1.firstChild.textContent='Trasy ';shState('Zalogowano: '+(me.email||''));
+let D=document.getElementById('drv');if(!D){D=h('div',{id:'drv'});document.getElementById('app').after(D)}D.textContent='Wczytuję trasy…';
+DV.me=String(me.email||'').toLowerCase();const col=fdb.collection('kierowcy');
+col.onSnapshot(qs=>{const o={};qs.docs.forEach(d=>{o[d.id]=d.data()});DV.all=o;drvRender(D,col)},e=>{D.textContent='Nie udało się wczytać tras ('+((e&&e.code)||'błąd')+').'})}
+function dvDrag(e,card,keys,i,commit){e.preventDefault();e.stopPropagation();const cards=[...document.querySelectorAll('#drv [data-dk]')];if(cards.length<2)return;DV.drag=true;
+const r0=card.getBoundingClientRect(),g0=card.cloneNode(true);g0.classList.add('ghost');g0.style.top=r0.top+'px';g0.style.height=r0.height+'px';document.body.append(g0);card.style.opacity='.3';
+const off=e.clientY-r0.top;let y=e.clientY,ins=i,run=true;const clr=()=>cards.forEach(c=>c.classList.remove('ins-before','ins-after'));
+const upd=()=>{g0.style.top=(y-off)+'px';clr();let k=0;cards.forEach((c,j)=>{if(j===i)return;const r=c.getBoundingClientRect();if(y>r.top+r.height/2)k=j+1});ins=k;
+const t=ins>i?ins-1:ins;if(t===i)return;if(ins<cards.length&&ins!==i)cards[ins].classList.add('ins-before');else cards[cards.length-1].classList.add('ins-after')};
+const loop=()=>{if(!run)return;if(y<70)window.scrollBy(0,-12);else if(y>innerHeight-70)window.scrollBy(0,12);upd();requestAnimationFrame(loop)};
+const mv=ev=>{y=ev.clientY;ev.preventDefault()};
+const end=ev=>{run=false;window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);g0.remove();clr();card.style.opacity='';DV.drag=false;
+if(ev.type==='pointerup'){let t=ins>i?ins-1:ins;if(t!==i){const ks=keys.slice();const [z]=ks.splice(i,1);ks.splice(t,0,z);commit(ks);return}}if(DV.pend){DV.pend=false;DV.rr&&DV.rr()}};
+window.addEventListener('pointermove',mv,{passive:false});window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);requestAnimationFrame(loop)}
+function drvRender(D,col){DV.rr=()=>drvRender(D,col);if(DV.drag){DV.pend=true;return}const sy=window.scrollY;D.textContent='';const out=h('button',{class:'s keep',style:'margin-top:18px',onclick:()=>firebase.auth().signOut().then(()=>location.reload())},'Wyloguj');
+const A=DV.all,mine=A[DV.me];const ttl=mine?mine.title:(Object.values(A).sort((a,b)=>(b.t||0)-(a.t||0))[0]||{}).title;
+const docs=Object.entries(A).filter(([e,x])=>x&&x.title===ttl&&x.routes&&x.routes.length).sort((a,b)=>a[0]===DV.me?-1:b[0]===DV.me?1:String(a[1].name).localeCompare(String(b[1].name),'pl'));
+if(!docs.length){D.append(h('div',{class:'card plain'},'Nie ma jeszcze udostępnionych tras.'),out);return}
+const f=v=>String(v).padStart(2,'0');
+D.append(h('div',{class:'card plain'},h('b',{style:'font-size:17px'},ttl||'Trasy'),mine?null:h('div',{class:'mu'},'Twoja trasa nie została jeszcze udostępniona – możesz przejrzeć trasy innych.')));
+const stats=x=>{const done=x.done||{};let a=0,d=0,p=0,kg=0;x.routes.forEach(r=>r.stops.forEach(s=>{a++;if(done[s.k])d++;p+=(+s.p||0)+(+s.hp||0)/2;kg+=+s.kg||0}));return{a,d,p:Math.round(p*10)/10,kg}};
+const route=(e,x,edit)=>{const done=x.done||{},ref=col.doc(e);x.routes.forEach(r=>{const st=ordApply(r.stops,(x.ord||{})[r.n]);
+D.append(h('div',{class:'sec'},h('h2',{},r.n),h('span',{class:'mu'},'start '+(r.start||''))));
+st.forEach((s,i)=>{const t=done[s.k],q=[];if(s.p)q.push('P '+s.p);if(s.hp)q.push('½P '+s.hp);if(s.bu)q.push('wózki '+s.bu);if(s.co)q.push('colli '+s.co);if(s.kg)q.push(s.kg+' kg');
+const tog=()=>{ref.update(new firebase.firestore.FieldPath('done',s.k),t?firebase.firestore.FieldValue.delete():Date.now()).catch(er=>toast('Nie zapisano ('+((er&&er.code)||'błąd')+').',6000))};
+const mv=dl=>{const j=i+dl;if(j<0||j>=st.length)return;const ks=st.map(z=>z.k);const z=ks[i];ks[i]=ks[j];ks[j]=z;const o=Object.assign({},x.ord||{});o[r.n]=ks;ref.update('ord',o).catch(er=>toast('Nie zapisano ('+((er&&er.code)||'błąd')+').',6000))};
+const dg=edit&&!x.lk;const cm=ks=>{const o=Object.assign({},x.ord||{});o[r.n]=ks;ref.update('ord',o).catch(er=>toast('Nie zapisano ('+((er&&er.code)||'błąd')+').',6000))};
+D.append(h('div',Object.assign({class:dg?'card':'card plain',style:'min-height:0'+(t?';opacity:.55':'')},dg?{'data-dk':s.k}:{}),dg?h('span',{class:'hd',onpointerdown:ev=>dvDrag(ev,ev.currentTarget.parentNode,st.map(z=>z.k),i,cm)},'≡'):null,h('div',{class:'top'},h('div',{class:'nm'},(i+1)+'. '+s.n),s.eta?h('span',{class:'b a'},'ok. '+s.eta):null),
 s.n2?h('div',{class:'mu'},s.n2):null,h('div',{},[s.a,((s.z||'')+' '+(s.c||'')).trim()].filter(Boolean).join(', ')),
-h('div',{class:'row'},q.map(v=>h('span',{class:'b'},v)),s.w?h('span',{class:'b w'},s.w):null,s.due?h('span',{class:'b w'},'najpóźniej '+s.due):null,s.fr?h('span',{class:'b w'},'Frost'):null),
+h('div',{class:'row'},q.map(v=>h('span',{class:'b'},v)),s.w?h('span',{class:'b w'},s.w):null,s.due?h('span',{class:'b w'},'najpóźniej '+s.due):null,s.fr?h('span',{class:'b w'},'Frost'):null,!edit&&t?h('span',{class:'b a'},'✓ '+hmT(t)):null),
 s.uw?h('div',{class:'mu',style:'margin-top:4px'},s.uw):null,
-h('div',{class:'row',style:'margin-top:8px'},h('button',{class:t?'s':'p',style:'flex:1;padding:10px',onclick:tog},t?'✓ Dostarczono '+hmT(t)+' – cofnij':'Dostarczono'))))})});D.append(out)}
+edit?h('div',{class:'row',style:'margin-top:8px'},x.lk?null:h('button',Object.assign({class:'s',style:'padding:10px 14px',onclick:()=>mv(-1)},i===0?{disabled:''}:{}),'▲'),x.lk?null:h('button',Object.assign({class:'s',style:'padding:10px 14px',onclick:()=>mv(1)},i===st.length-1?{disabled:''}:{}),'▼'),
+h('button',{class:t?'s':'p',style:'flex:1;padding:10px',onclick:tog},t?'✓ Dostarczono '+hmT(t)+' – cofnij':'Dostarczono')):null))})})};
+if(mine&&DV.ownOpen){const sm=stats(mine);D.append(h('div',{class:'card plain dh open',style:'min-height:0'},h('b',{},'Moja trasa · '+mine.name),h('span',{class:'mu',style:'flex:1;text-align:right'},'✓ '+sm.d+'/'+sm.a),h('button',{class:'s p keep',onclick:()=>{DV.ownOpen=false;DV.open=null;drvRender(D,col)}},'▴ Zwiń trasę')));
+const m=mine.ord&&Object.keys(mine.ord).length?h('div',{class:'mu',style:'margin:6px 2px'},'Zmieniłeś kolejność – godziny przyjazdu przeliczą się, gdy planista będzie w aplikacji.'):null;if(m)D.append(m);
+if(mine.lk)D.append(h('div',{class:'card plain',style:'min-height:0'},'🔒 Trasa zablokowana przez planistę – zmiana kolejności jest wyłączona. Dostawy możesz dalej odhaczać.'));route(DV.me,mine,true);D.append(out);window.scrollTo(0,sy);return}
+docs.forEach(([e,x])=>{const own=e===DV.me,op=own?false:DV.open===e,sm=stats(x);
+D.append(h('div',{class:'card plain dh'+(op?' open':''),style:'min-height:0',onclick:()=>{if(own){DV.ownOpen=true;DV.open=null}else DV.open=op?null:e;drvRender(D,col)}},h('span',{class:'ar'},op?'▾':'▸'),h('b',{},(own?'Moja trasa · ':'')+x.name),h('span',{class:'mu',style:'flex:1;text-align:right'},'P '+sm.p+' · '+sm.kg+' kg · ✓ '+sm.d+'/'+sm.a)));
+if(op)route(e,x,false)});D.append(out);window.scrollTo(0,sy)}
 const ready=(async()=>{try{if(typeof firebase==='undefined'){shState('Brak połączenia z Firebase – sprawdź internet i odśwież.');return}
 firebase.initializeApp(FB_CFG);const auth=firebase.auth(),fdb=firebase.firestore();
 const lg=()=>{const e=document.getElementById('lgE').value.trim(),p=document.getElementById('lgP').value,m=document.getElementById('lgM');if(!e||!p){m.textContent='Wpisz e-mail i hasło.';return}m.textContent='Loguję…';auth.signInWithEmailAndPassword(e,p).then(()=>{m.textContent=''}).catch(x=>{const c=x&&x.code||'';m.textContent=c.includes('invalid')||c.includes('wrong')||c.includes('not-found')?'Zły e-mail albo hasło.':c.includes('too-many')?'Za dużo prób – spróbuj za chwilę.':c.includes('network')?'Brak internetu.':'Błąd logowania ('+c+').'})};
@@ -637,7 +671,8 @@ function applyLock(){document.querySelectorAll('button,select,input').forEach(el
 const isOpen=n=>n in openD?openD[n]:false;
 function anyOpen(){return drivers.some(n=>lists[n].length&&isOpen(n))}
 function foldAll(){const o=!anyOpen();drivers.forEach(n=>{if(lists[n].length)openD[n]=o});render()}
-function toggleLock(){locked=!locked;try{localStorage.setItem('trasy:lock',locked?'1':'0')}catch(e){}store.lock=locked?1:0;persist();render();toast(locked?'Zablokowane – tylko podgląd':'Odblokowane')}
+function toggleLock(){locked=!locked;try{localStorage.setItem('trasy:lock',locked?'1':'0')}catch(e){}store.lock=locked?1:0;persist();render();toast(locked?'Zablokowane – tylko podgląd, kierowcy nie mogą zmieniać kolejności':'Odblokowane – kierowcy znowu mogą zmieniać kolejność');try{drvLock()}catch(e){}}
+function drvLock(){if(!dbCol||!title)return;const M=(store.mail||{}).d||{},fdb=firebase.firestore();drivers.filter(x=>!isExtra(x)).forEach(b=>{const e=String(M[b]||'').trim().toLowerCase(),x=e&&DRV[e];if(x&&x.title===title&&!!x.lk!==!!locked)fdb.collection('kierowcy').doc(e).set({lk:!!locked},{merge:true}).catch(()=>{})})}
 let FE={undo:1,sent:1};try{Object.assign(FE,JSON.parse(localStorage.getItem('trasy:feat')||'{}'))}catch(e){}
 const undoS=[];let undoLast=null,undoTitle=null,undoSkip=false;
 function stSig(){const cl=it=>{const o={...it};delete o.ed;delete o.qe;delete o.qf;delete o.mvTo;delete o.spl;delete o.tmo;return o};try{return JSON.stringify({pool:pool.map(cl),removed:removed.map(cl),lists:Object.fromEntries(drivers.map(n=>[n,lists[n].map(cl)]))})}catch(e){return null}}
