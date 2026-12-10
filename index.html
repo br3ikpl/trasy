@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.16-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.17-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -138,7 +138,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+' os.).');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v9.16-fb';
+const APPV='v9.17-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -464,6 +464,11 @@ function dMatch(t){t=String(t??'').split(' · ')[0].trim();if(drivers.includes(t
 const fold=x=>String(x).toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const m=t.match(/^(\S+)(?:\s+(\d)\b)?/);if(!m)return null;const b=drivers.filter(x=>!isExtra(x)).find(x=>fold(x)==fold(m[1]));if(!b)return null;
 return m[2]=='2'?b+' (2)':b}
+function sumsFromBook(wb){const out=[];const RX=/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+(\d{2})\.(\d{2})\.(\d{4})$/;
+for(const sn of wb.SheetNames){if(sn==='Dane')continue;const a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});let cur=null,sm=null;
+for(const r of a){const c0=String(r[0]??'').trim(),m=RX.exec(c0);if(m){cur=new Date(+m[4],+m[3]-1,+m[2]).getTime();sm={};continue}if(!cur)continue;
+if(c0==='Driver'||c0==='')continue;if(c0==='Day total'){if(Object.keys(sm).length)out.push([cur,sm]);cur=null;continue}
+const v=r.slice(1,8).map(x=>+String(x).replace(',','.')||0);if(r.slice(1,8).some(x=>String(x).trim()!==''))sm[c0]=v}}return out}
 function parseBook(wb,name){const rows=[],hp=[],cu=[],sm={};let dd=null;
 for(const sn of wb.SheetNames){const a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
 const hi=a.findIndex(r=>r.some(c=>String(c).trim()=='Leveringsnavn'));if(hi<0)continue;
@@ -475,7 +480,7 @@ for(const r of a.slice(hi+1)){const ne=r.map((c,i)=>[c,i]).filter(x=>String(x[0]
 if(ne.length==1&&ne[0][1]==0){const dn=dMatch(ne[0][0]);if(dn){cur=dn;continue}}
 const nm=String(r[cn]??'').replace(/\s*[●🔵]\s*$/u,'').replace(/\.\s\d+$/,'').trim(),ad=String(r[ca]??'').replace(/\s*[●🔵]\s*$/u,'').trim();if(!nm||nm=='Leveringsnavn'||nm=='Razem')continue;
 const d=(ck>=0&&String(r[ck]).trim()?dMatch(r[ck]):null)||cur;if(!d||!lists[d])continue;
-const sa=sm[d]=sm[d]||[0,0,0,0,0,0,0];sa[0]++;WC.forEach((c,i)=>{if(c>=0)sa[i+1]+=(+String(r[c]).replace(',','.')||0)});
+const sa=sm[d]=sm[d]||[0,0,0,0,0,0,0];sa[0]++;const vv=WC.map(c=>c>=0?(+String(r[c]).replace(',','.')||0):0);vv.forEach((v,i)=>{sa[i+1]+=v});if(!vv[0]&&!vv[1]&&!vv[2]&&!vv[3]&&vv[4]>0)sa[1]+=1;
 if(!ad){hp.push([d,nm,Number(r[cq])||'',last[d]||null]);continue}
 if(cd>=0&&!dd&&/^\d{2}-\d{2}-\d{4}$/.test(String(r[cd]).trim()))dd=String(r[cd]).trim();
 const k=norm(nm)+'|'+norm(ad);cu.push([k,nm,ad,Number(r[cp])||'',cb>=0?String(r[cb]).trim():'']);(per[d]=per[d]||[]).push([k,Number(r[cp])||0]);last[d]=k}
@@ -489,7 +494,7 @@ function syncDay(w){if(w<0)return;let b=null,bid=null;for(const id in store.src)
 const day={c:{},h:{}};b.r.forEach(([k,d,f])=>{day.c[k]={d,f}});(b.h||[]).forEach(([d,l,p,a,e,f,q])=>{(day.h[d]=day.h[d]||[]).push({l,p,a,e:e||null,f:f||0,q:q||null})});day.u=b.i||0;day.from=bid;store.days[w]=day}
 function resync(w){let b=null;for(const id in store.src){const s=store.src[id];if(s.w==w&&(!b||s.t>=b.t))b=s}const d=store.days[w];if(b&&(b.i||0)>((d&&d.u)||0))syncDay(w)}
 document.getElementById('xl').onchange=async e=>{await ready;const files=[...e.target.files];let ok=0,bad=[],unk=[];const ws=new Set();
-for(const f of files){try{const r=parseBook(XLSX.read(await f.arrayBuffer(),{type:'array'}),f.name);if(r){const ex=store.exc||{};r.s.r=(r.s.r||[]).filter(x=>!ex[x[0]]);r.s.h=(r.s.h||[]).filter(x=>!ex['h|'+norm(x[1])]);store.src[r.id]=r.s;if(r.dt)setWeekDay(r.dt,r.sm,false);addCust((r.cu||[]).map(x=>[x[0],{n:x[1],a:x[2],z:x[3],c:x[4]}]));ok++;if(r.s.w<0)unk.push(f.name);else ws.add(r.s.w)}else bad.push(f.name)}catch(_){bad.push(f.name)}}
+for(const f of files){try{const wbk=XLSX.read(await f.arrayBuffer(),{type:'array'}),r=parseBook(wbk,f.name);if(r){const ex=store.exc||{};r.s.r=(r.s.r||[]).filter(x=>!ex[x[0]]);r.s.h=(r.s.h||[]).filter(x=>!ex['h|'+norm(x[1])]);store.src[r.id]=r.s;if(r.dt)setWeekDay(r.dt,r.sm,true);try{sumsFromBook(wbk).forEach(([t,sm])=>setWeekDay(t,sm,true))}catch(_){}addCust((r.cu||[]).map(x=>[x[0],{n:x[1],a:x[2],z:x[3],c:x[4]}]));ok++;if(r.s.w<0)unk.push(f.name);else ws.add(r.s.w)}else bad.push(f.name)}catch(_){bad.push(f.name)}}
 prune();rebuild();ws.forEach(syncDay);persist();e.target.value='';
 showHist(`Wczytano ${ok} z ${files.length} plików.`+(bad.length?` Nie rozpoznano: ${bad.slice(0,3).join(', ')}${bad.length>3?'…':''}.`:'')+(unk.length?` Bez rozpoznanego dnia tygodnia (liczą się tylko ogólnie): ${unk.slice(0,3).join(', ')}${unk.length>3?'…':''}. Zacznij nazwę pliku od daty RRMMDD.`:'')+(ok?' Wczytaj plik CSV, aby zastosować historię.':''))};
 function askDlg(t,m,yes,fn){$('dlgt').textContent=t;$('dlgm').textContent=m;$('dlgy').textContent=yes;$('dlg').hidden=false;$('dlgn').onclick=()=>{$('dlg').hidden=true};$('dlgy').onclick=()=>{$('dlg').hidden=true;fn()}}
