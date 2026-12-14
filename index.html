@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.25-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.26-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -141,7 +141,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+' os.).');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v9.25-fb';
+const APPV='v9.26-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -153,7 +153,7 @@ function drvBadge(n){const e=String(((store.mail||{}).d||{})[baseOf(n)]||'').tri
 return h('span',{class:'b a',title:'Udostępniono kierowcy o '+hmT(x.t)+(x.by?' ('+x.by+')':'')},'📲 '+hmT(x.t)+(dn?' · ✓ '+dn+'/'+L.length:''))}
 function stopOut(it,i,v){const hp=!!it.helper,ad=it.ad||{};const ws=hp?'':g(it,'StartTidspkt.'),we=hp?'':g(it,'SlutTidspkt.');
 return{k:hk(it),nr:i+1,n:String(hp?it.label:g(it,'Leveringsnavn')),n2:String(hp?'':g(it,'Leveringsnavn2')),a:String(hp?(ad.a||''):g(it,'Leveringsadresse')),z:String(hp?(ad.z||''):g(it,'Postnr.')),c:String(hp?(ad.c||''):g(it,'By')),
-p:qv(it,'AntalPaller'),hp:qv(it,'AntalHalvPaller'),bu:qv(it,'AntalBure'),co:qv(it,'AntalColli'),kg:Math.round(qv(it,'BruttoKg.')),w:ws?ws+'–'+we:'',eta:v&&v.eta||'',due:String(dueOf(it)||''),fr:hp?!!it.frost:!!hasFrost(it),uw:String(hp?'':g(it,'Leveringsbemærkning3'))}}
+p:qv(it,'AntalPaller'),hp:qv(it,'AntalHalvPaller'),bu:qv(it,'AntalBure'),co:qv(it,'AntalColli'),kg:Math.round(qv(it,'BruttoKg.')),w:ws?ws+'–'+we:'',g:(()=>{try{const q=geoOf({it,k:it.helper?null:key(it)});return q?[Math.round(q[0]*1e5)/1e5,Math.round(q[1]*1e5)/1e5]:null}catch(_){return null}})(),eta:v&&v.eta||'',due:String(dueOf(it)||''),fr:hp?!!it.frost:!!hasFrost(it),uw:String(hp?'':g(it,'Leveringsbemærkning3'))}}
 function drvRoutes(b){return[b,b+' (2)'].filter(n=>lists[n]&&lists[n].length).map(n=>{const E=etaMap(n);return{n:dLab(n),start:hmf(startOf(n)),stops:lists[n].map((it,i)=>stopOut(it,i,E.get(it)))}})}
 const stab=v=>Array.isArray(v)?'['+v.map(stab).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stab(v[k])).join(',')+'}':JSON.stringify(v);
 let drvDirty=false,drvT=null;
@@ -196,7 +196,7 @@ window.addEventListener('pointermove',mv,{passive:false});window.addEventListene
 const sAddr=s=>[s.a,((s.z||'')+' '+(s.c||'')).trim(),'Danmark'].map(x=>String(x||'').trim()).filter(Boolean).join(', ');
 const navUrl=s=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(sAddr(s));
 function navLinks(st,done){const all=st.filter(s=>String(s.a||'').trim());const A=all.filter(s=>!done[s.k]);if(!A.length)return[];const M=4,seg=A.slice(0,M);
-const ad=seg.map(sAddr),dst=ad[ad.length-1],mid=ad.slice(0,-1);const href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dst)+(mid.length?'&waypoints='+mid.map(encodeURIComponent).join('%7C'):'');
+const ad=seg.map(s=>s.g&&s.g.length==2?s.g[0]+','+s.g[1]:sAddr(s)),dst=ad[ad.length-1],mid=ad.slice(0,-1);const href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dst)+(mid.length?'&waypoints='+mid.map(encodeURIComponent).join('%7C'):'');
 const nr=seg.map(s=>all.indexOf(s)+1);const lab=seg.length===1?'miejsce '+nr[0]:'miejsca '+nr.join(', ');
 return[h('a',{class:'mp s',href,target:'_blank',rel:'noopener',style:'margin:4px 6px 0 0'},'🗺 Następne: '+lab+(A.length>M?' (zostało '+A.length+')':''))]}
 let PV=null;
