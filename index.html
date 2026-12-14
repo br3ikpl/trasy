@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.27-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.29-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -141,7 +141,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+' os.).');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v9.27-fb';
+const APPV='v9.29-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -195,11 +195,11 @@ if(ev.type==='pointerup'){let t=ins>i?ins-1:ins;if(t!==i){const ks=keys.slice();
 window.addEventListener('pointermove',mv,{passive:false});window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);requestAnimationFrame(loop)}
 const sAddr=s=>[s.a,((s.z||'')+' '+(s.c||'')).trim(),'Danmark'].map(x=>String(x||'').trim()).filter(Boolean).join(', ');
 const navUrl=s=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(sAddr(s));
-function navLinks(st,done){const all=st.filter(s=>String(s.a||'').trim());const A=all.filter(s=>!done[s.k]);if(!A.length)return[];const M=4,seg=A.slice(0,M);
-const ad=seg.map(s=>s.g&&s.g.length==2?s.g[0]+','+s.g[1]:sAddr(s)),dst=ad[ad.length-1],mid=ad.slice(0,-1);const href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dst)+(mid.length?'&waypoints='+mid.map(encodeURIComponent).join('%7C'):'');
-const nr=seg.map(s=>all.indexOf(s)+1);const lab=seg.length===1?'miejsce '+nr[0]:'miejsca '+nr.join(', ');
-const app='comgooglemaps://?saddr=&daddr='+ad.map(x=>encodeURIComponent(x)).join('+to:')+'&directionsmode=driving';const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
-return[ios?h('a',{class:'mp s',href:app,style:'margin:4px 6px 0 0'},'🗺 Następne w aplikacji Google Maps: '+lab):null,h('a',{class:'mp s',href,target:'_blank',rel:'noopener',style:'margin:4px 6px 0 0'},(ios?'🌐 To samo przez przeglądarkę':'🗺 Następne: '+lab)+(A.length>M?' (zostało '+A.length+')':''))].filter(Boolean)}
+function navLinks(st,done){const all=st.filter(s=>String(s.a||'').trim());const A=all.filter(s=>!done[s.k]);if(!A.length)return[];const n=A[0],nr=all.indexOf(n)+1;
+const out=[h('a',{class:'mp s',href:navUrl(n),target:'_blank',rel:'noopener',style:'margin:4px 6px 0 0;font-weight:600'},'🗺 Jedź do następnego: '+nr+'. '+n.n+(A.length>1?' (zostało '+A.length+')':''))];
+if(/Android/i.test(navigator.userAgent)&&A.length>1){const seg=A.slice(0,10),ad=seg.map(x=>x.g&&x.g.length==2?x.g[0]+','+x.g[1]:sAddr(x)),dst=ad[ad.length-1],mid=ad.slice(0,-1);
+const href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dst)+'&waypoints='+mid.map(encodeURIComponent).join('%7C');const ns=seg.map(x=>all.indexOf(x)+1);
+out.push(h('a',{class:'mp s',href,target:'_blank',rel:'noopener',style:'margin:4px 6px 0 0'},'🗺 Trasa z przystankami: miejsca '+ns[0]+'–'+ns[ns.length-1]))}return out}
 let PV=null;
 function pvOpen(){const M=(store.mail||{}).d||{};const opts=drivers.filter(x=>!isExtra(x)).map(b=>[b,String(M[b]||'').trim().toLowerCase()]).filter(([b,e])=>e&&DRV[e]&&DRV[e].title===title);
 if(!opts.length){toast('Najpierw udostępnij trasy kierowcom (📲), wtedy zobaczysz ich widok.',6000);return}
@@ -217,7 +217,7 @@ const f=v=>String(v).padStart(2,'0');
 D.append(h('div',{class:'card plain'},h('b',{style:'font-size:17px'},ttl||'Trasy'),mine?null:h('div',{class:'mu'},'Twoja trasa nie została jeszcze udostępniona – możesz przejrzeć trasy innych.')));
 const stats=x=>{const done=x.done||{};let a=0,d=0,p=0,kg=0;x.routes.forEach(r=>r.stops.forEach(s=>{a++;if(done[s.k])d++;p+=(+s.p||0)+(+s.hp||0)/2;kg+=+s.kg||0}));return{a,d,p:Math.round(p*10)/10,kg}};
 const route=(e,x,edit)=>{const done=x.done||{},ref=col.doc(e);x.routes.forEach(r=>{const st=ordApply(r.stops,(x.ord||{})[r.n]);
-D.append(h('div',{class:'sec'},h('h2',{},r.n),h('span',{class:'mu'},'start '+(r.start||''))));if(edit){const nl=navLinks(st,done);if(nl.length)D.append(h('div',{class:'row',style:'margin:0 0 4px'},nl,h('span',{class:'mu',style:'width:100%'},'Prowadzi od Twojej lokalizacji przez kolejne 4 niedostarczone miejsca (więcej Google Maps na telefonie nie przyjmuje). Po odhaczeniu dostaw kliknij jeszcze raz – pokaże następne.')))}
+D.append(h('div',{class:'sec'},h('h2',{},r.n),h('span',{class:'mu'},'start '+(r.start||''))));if(edit){const nl=navLinks(st,done);if(nl.length)D.append(h('div',{class:'row',style:'margin:0 0 4px'},nl,h('span',{class:'mu',style:'width:100%'},'Prowadzi do pierwszego niedostarczonego miejsca. Po kliknięciu „Dostarczono” przycisk pokaże kolejne.')))}
 st.forEach((s,i)=>{const t=done[s.k],q=[];if(s.p)q.push('P '+s.p);if(s.hp)q.push('½P '+s.hp);if(s.bu)q.push('wózki '+s.bu);if(s.co)q.push('colli '+s.co);if(s.kg)q.push(s.kg+' kg');
 const tog=()=>{if(DV.preview){toast('To tylko podgląd – nic nie zapisano.',3000);return}ref.update(new firebase.firestore.FieldPath('done',s.k),t?firebase.firestore.FieldValue.delete():Date.now()).catch(er=>toast('Nie zapisano ('+((er&&er.code)||'błąd')+').',6000))};
 const mv=dl=>{if(DV.preview){toast('To tylko podgląd – nic nie zapisano.',3000);return}const j=i+dl;if(j<0||j>=st.length)return;const ks=st.map(z=>z.k);const z=ks[i];ks[i]=ks[j];ks[j]=z;const o=Object.assign({},x.ord||{});o[r.n]=ks;ref.update('ord',o).catch(er=>toast('Nie zapisano ('+((er&&er.code)||'błąd')+').',6000))};
