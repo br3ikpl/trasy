@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.35-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.36-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -127,7 +127,7 @@ function shState(t){const e=document.getElementById('shs');if(e)e.textContent=t}
 function waitUser(auth){return new Promise(res=>{let first=true;auth.onAuthStateChanged(u=>{if(u){document.getElementById('login').hidden=true;document.getElementById('accE').textContent=u.email||'';if(first){first=false;res(u)}}else{document.getElementById('login').hidden=false;shState('Nie zalogowano.')}})})}
 let autoT=null,autoSig=null,autoTitle=null;function autoLearn(){if(!loaded||!title||liveApplying)return;const s=stSig();if(s==null)return;if(title!==autoTitle){autoTitle=title;autoSig=s;return}if(s===autoSig)return;clearTimeout(autoT);autoT=setTimeout(()=>{if(!loaded||!title)return;const s2=stSig();if(s2===autoSig)return;autoSig=s2;try{learnCurrent()}catch(e){}},2500)}
 let liveDoc=null,liveTitle=null,liveUnsub=null,liveReady=false,liveSig=null,liveT=0,liveTimer=null,liveApplying=false,livePend=null;
-const CID=Math.random().toString(36).slice(2);
+const CID=(()=>{let c='';try{c=sessionStorage.getItem('trasy:cid')||''}catch(_){}if(!c){c=Math.random().toString(36).slice(2);try{sessionStorage.setItem('trasy:cid',c)}catch(_){}}return c})();
 const liveId=t=>'live_'+sid(t).replace(/[^a-z0-9_-]/gi,'_').slice(0,120);
 function liveBusy(){return !!drag||[...pool,...removed,...drivers.flatMap(n=>lists[n])].some(x=>x&&(x.ed||x.mvTo||x.qe))}
 function liveTick(){if(!dbCol||!loaded||!title||liveApplying)return;if(title!==liveTitle)liveStart();if(!liveReady)return;
@@ -147,7 +147,7 @@ let edDoc=null,edUnsub=null,edData={},edMyC=0,edTimer=null;
 function edPing(chg){if(!edDoc||document.visibilityState==='hidden')return;const u=firebase.auth().currentUser,now=Date.now();if(chg)edMyC=now;const o={[CID]:{w:(u&&u.email)||'',t:now,c:edMyC}};
 for(const k in edData)if(k!==CID&&now-((edData[k]||{}).t||0)>6*3600e3)o[k]=firebase.firestore.FieldValue.delete();edDoc.set(o,{merge:true}).catch(()=>{})}
 function edRender(){const el=document.getElementById('edw');if(!el)return;const now=Date.now(),me=String((firebase.auth().currentUser||{}).email||'').toLowerCase();const L=[];let anyCh=false;
-if(loaded&&edDoc)for(const k in edData){if(k===CID)continue;const x=edData[k]||{};if(now-(x.t||0)>150e3&&now-(x.c||0)>180e3)continue;const nm=String(x.w||'').toLowerCase()===me?'Ty (inny telefon)':seenName(x.w);const ch=now-(x.c||0)<180e3;const m=Math.floor((now-(x.c||0))/60e3);if(ch)anyCh=true;
+if(loaded&&edDoc)for(const k in edData){if(k===CID)continue;const x=edData[k]||{};if(String(x.w||'').toLowerCase()===me)continue;if(now-(x.t||0)>150e3&&now-(x.c||0)>180e3)continue;const nm=String(x.w||'').toLowerCase()===me?'Ty (inny telefon)':seenName(x.w);const ch=now-(x.c||0)<180e3;const m=Math.floor((now-(x.c||0))/60e3);if(ch)anyCh=true;
 L.push(h('div',{},ch?'✏️ ':'👀 ',h('b',{},nm),ch?' zmienia teraz tę trasę ('+(m<1?'przed chwilą':m+' min temu')+')':' ma otwartą tę trasę'))}
 el.textContent='';el.hidden=!L.length;L.forEach(x=>el.append(x));}
 function edStart(){if(edUnsub){try{edUnsub()}catch(_){}edUnsub=null}edData={};edMyC=0;edDoc=null;edRender();if(!dbCol||!title)return;edDoc=dbCol.doc('ed_'+sid(title).replace(/[^a-z0-9_-]/gi,'_').slice(0,120));const me=edDoc;
@@ -161,7 +161,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+' os.).');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v9.35-fb';
+const APPV='v9.36-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -263,7 +263,7 @@ function limInit(me){LIMME=String((me&&me.email)||'').toLowerCase();const b=docu
 let LK={},lkUnsub=null,lkTitle=null,lkCb=null,lkSig={},lkMine={},ORDAP=false,lkSeen='';
 const lkId=(t,b)=>'L_'+djb(sid(t)+'|'+String(b).toLowerCase());
 const lkFresh=x=>x&&Date.now()-(x.t||0)<180e3;
-function lkOther(t,b){if(!t||!b)return null;const x=LK[lkId(t,b)];return lkFresh(x)&&x.cid!==CID?x:null}
+function lkOther(t,b){if(!t||!b)return null;const x=LK[lkId(t,b)];if(!lkFresh(x)||x.cid===CID)return null;const me=String((firebase.auth().currentUser||{}).email||'').toLowerCase();return String(x.e||'').toLowerCase()===me?null:x}
 function lkName(x){const me=String((firebase.auth().currentUser||{}).email||'').toLowerCase();return String(x.e||'').toLowerCase()===me?'Ty (inny telefon)':(x.who||seenName(x.e))}
 function lkSub(t,cb){lkCb=cb;if(lkTitle===t)return;lkRelease();lkTitle=t;if(lkUnsub){try{lkUnsub()}catch(_){}lkUnsub=null}LK={};if(!t)return;
 lkUnsub=firebase.firestore().collection('blokady').where('title','==',t).onSnapshot(qs=>{const o={};qs.docs.forEach(d=>{o[d.id]=d.data()});for(const id in lkMine){const m=LK[id];if(m&&m.cid===CID&&!o[id])o[id]=m}LK=o;lkSeen=lkKey();lkCb&&lkCb()},()=>{})}
