@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.45-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.46-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od Grzegorza.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -127,22 +127,42 @@ function mergeLast(a,b){const L=Object.assign({},(a&&a.last)||{});const B=(b&&b.
 function shState(t){const e=document.getElementById('shs');if(e)e.textContent=t}
 function waitUser(auth){return new Promise(res=>{let first=true;auth.onAuthStateChanged(u=>{if(u){document.getElementById('login').hidden=true;document.getElementById('accE').textContent=u.email||'';if(first){first=false;res(u)}}else{document.getElementById('login').hidden=false;shState('Nie zalogowano.')}})})}
 let autoT=null,autoSig=null,autoTitle=null;function autoLearn(){if(!loaded||!title||liveApplying)return;const s=stSig();if(s==null)return;if(title!==autoTitle){autoTitle=title;autoSig=s;return}if(s===autoSig)return;clearTimeout(autoT);autoT=setTimeout(()=>{if(!loaded||!title)return;const s2=stSig();if(s2===autoSig)return;autoSig=s2;try{learnCurrent()}catch(e){}},2500)}
-let liveDoc=null,liveTitle=null,liveUnsub=null,liveReady=false,liveSig=null,liveT=0,liveTimer=null,liveApplying=false,livePend=null;
+let liveDoc=null,liveTitle=null,liveUnsub=null,liveReady=false,liveSig=null,liveT=0,liveTimer=null,liveApplying=false,livePend=null,liveBase=null,liveBaseV=null,livePushing=false,liveAgain=false;
 const CID=(()=>{let c='';try{c=sessionStorage.getItem('trasy:cid')||''}catch(_){}if(!c){c=Math.random().toString(36).slice(2);try{sessionStorage.setItem('trasy:cid',c)}catch(_){}}return c})();
 const liveId=t=>'live_'+sid(t).replace(/[^a-z0-9_-]/gi,'_').slice(0,120);
 function liveBusy(){return !!drag||[...pool,...removed,...drivers.flatMap(n=>lists[n])].some(x=>x&&(x.ed||x.mvTo||x.qe))}
 function liveTick(){if(!dbCol||!loaded||!title||liveApplying)return;if(title!==liveTitle)liveStart();if(!liveReady)return;
-if(ordPend&&!liveBusy())setTimeout(ordFromDrivers,0);if(livePend&&!liveBusy()){const d=livePend;livePend=null;setTimeout(()=>{if((d.t||0)>=liveT)liveApply(d,true)},0);return}
-const s=stSig();if(s==null||s===liveSig)return;liveSig=s;drvDirty=true;clearTimeout(liveTimer);liveTimer=setTimeout(()=>livePush(s),600)}
-async function livePush(s){if(!liveDoc)return;const t=Date.now();liveT=t;try{const u=firebase.auth().currentUser;await liveDoc.set({json:s,title,wd,H:JSON.stringify(H||[]),uid,by:CID,who:(u&&u.email)||'',t});edPing(true)}catch(e){toast('Nie udało się zapisać zmian we wspólnej trasie ('+((e&&e.code)||'błąd')+').',8000)}}
+if(ordPend&&!liveBusy())setTimeout(ordFromDrivers,0);if(livePend&&!liveBusy()){const d=livePend;livePend=null;setTimeout(()=>{if((d.v||null)!==liveBaseV)liveMergeIn(d,true)},0);return}
+const s=stSig();if(s==null||s===liveSig)return;liveSig=s;drvDirty=true;clearTimeout(liveTimer);liveTimer=setTimeout(livePush,600)}
+function liveMerge(B,L,R){const J=x=>JSON.stringify(x||[]);const pick=(b,l,r)=>J(l)===J(b)?(r||[]):(J(r)===J(b)?(l||[]):(r||[]));B=B||{};L=L||{};R=R||{};
+const o={pool:pick(B.pool,L.pool,R.pool),removed:pick(B.removed,L.removed,R.removed),lists:{}};const BL=B.lists||{},LL=L.lists||{},RL=R.lists||{};
+for(const n of new Set([...Object.keys(BL),...Object.keys(LL),...Object.keys(RL)]))o.lists[n]=pick(BL[n],LL[n],RL[n]);
+const where=S=>{const m=new Map();const add=(c,a)=>(a||[]).forEach(x=>{if(x&&x.id!=null)m.set(x.id,c)});add('p',S.pool);add('r',S.removed);for(const n in S.lists||{})add('l:'+n,S.lists[n]);return m};const bw=where(B);
+const cont=[['p',o.pool],['r',o.removed],...Object.keys(o.lists).map(n=>['l:'+n,o.lists[n]])];const occ=new Map();cont.forEach(([c,a])=>a.forEach(x=>{if(x&&x.id!=null){if(!occ.has(x.id))occ.set(x.id,[]);occ.get(x.id).push(c)}}));
+const drop=new Set();occ.forEach((cs,id)=>{if(cs.length<2)return;const keep=cs.find(c=>c!==bw.get(id))||cs[0];cs.forEach(c=>{if(c!==keep)drop.add(c+'#'+id)})});
+const clean=(c,a)=>{const seen=new Set();return a.filter(x=>{if(!x||x.id==null)return true;if(drop.has(c+'#'+x.id)||seen.has(x.id))return false;seen.add(x.id);return true})};o.pool=clean('p',o.pool);o.removed=clean('r',o.removed);for(const n in o.lists)o.lists[n]=clean('l:'+n,o.lists[n]);
+const have=new Set();[o.pool,o.removed,...Object.values(o.lists)].forEach(a=>a.forEach(x=>{if(x&&x.id!=null)have.add(x.id)}));
+const all=new Map();[L,R].forEach(S=>[S.pool,S.removed,...Object.values(S.lists||{})].forEach(a=>(a||[]).forEach(x=>{if(x&&x.id!=null)all.set(x.id,x)})));
+all.forEach((x,id)=>{if(!have.has(id)){const inB=bw.has(id),inL=where(L).has(id),inR=where(R).has(id);if(inB&&(!inL||!inR))return;o.pool.push(x);have.add(id)}});return o}
+function liveMergeIn(d,note){let R;try{R=JSON.parse(d.json)}catch(_){return false}let M=R;if(liveBase){try{const L=JSON.parse(stSig()),B=JSON.parse(liveBase);M=liveMerge(B,L,R)}catch(_){M=R}}
+liveBase=d.json;liveBaseV=d.v||null;liveT=Math.max(liveT,d.t||0);const ms=JSON.stringify(M);if(ms!==stSig())liveApply({json:ms,H:d.H,who:d.who},note);liveSig=d.json;if(ms!==d.json&&!livePushing){clearTimeout(liveTimer);liveTimer=setTimeout(livePush,600)}return ms!==d.json}
+window.addEventListener('online',()=>{if(liveDoc&&liveBase!=null&&stSig()!==liveBase)setTimeout(livePush,2000)});
+async function liveHeal(){if(!liveDoc||livePushing||!liveReady||!loaded||liveBusy()||!navigator.onLine)return;try{const m=await liveDoc.get({source:'server'});if(livePushing||liveBusy())return;if(m.exists&&(((m.data()||{}).v)||null)!==liveBaseV)liveMergeIn(m.data()||{},true);if(liveBase!=null&&stSig()!==liveBase)livePush()}catch(_){}}
+setInterval(liveHeal,60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(liveHeal,1500)});
+async function livePush(){if(!liveDoc)return;if(livePushing){liveAgain=true;return}livePushing=true;let retry=false;try{for(let k=0;k<6;k++){const s=stSig();if(s==null||s===liveBase)break;const u=firebase.auth().currentUser,v=Date.now().toString(36)+Math.random().toString(36).slice(2,6),t=Date.now();let stale=null;
+await dbFs.runTransaction(async tx=>{stale=null;const m=await tx.get(liveDoc);if(m.exists&&(((m.data()||{}).v)||null)!==liveBaseV){stale=m;return}tx.set(liveDoc,{json:s,title,wd,H:JSON.stringify(H||[]),uid,by:CID,who:(u&&u.email)||'',t,v})});
+if(!stale){liveBase=s;liveBaseV=v;liveT=t;edPing(true);continue}liveMergeIn(stale.data()||{},true)}}
+catch(e){const c=(e&&(e.code||e.message))||'błąd';if(!navigator.onLine||c==='unavailable'||c==='deadline-exceeded')retry=true;else toast('Nie udało się zapisać zmian we wspólnej trasie ('+c+').',8000)}
+if(!retry){try{const m=await liveDoc.get({source:'server'});if(m.exists&&(((m.data()||{}).v)||null)!==liveBaseV){liveMergeIn(m.data()||{},true);if(stSig()!==liveBase)liveAgain=true}}catch(_){}}
+livePushing=false;if(liveAgain){liveAgain=false;setTimeout(livePush,300)}else if(retry)setTimeout(livePush,30000)}
 function liveApply(d,note){let o;try{o=JSON.parse(d.json)}catch(_){return}liveApplying=true;try{Object.keys(o.lists||{}).forEach(n=>{if(!drivers.includes(n))drivers.push(n)});fixOrder();
 pool=o.pool||[];removed=o.removed||[];drivers.forEach(n=>{lists[n]=(o.lists||{})[n]||[]});if(d.H){try{const h=JSON.parse(d.H);if(h&&h.length)H=h}catch(_){}}
 let mx=uid;[...pool,...removed,...drivers.flatMap(n=>lists[n])].forEach(x=>{if(x&&x.id>mx)mx=x.id});uid=mx;render()}finally{liveApplying=false}liveSig=stSig();if(autoTitle===title)autoSig=liveSig;
 if(note)toast('Trasa zaktualizowana – zmiany od: '+(d.who||'innej osoby'),5000)}
-function liveStart(){try{edStart()}catch(_){}liveTitle=title;liveReady=false;liveSig=null;livePend=null;if(liveUnsub){try{liveUnsub()}catch(_){}}liveDoc=dbCol.doc(liveId(title));const myT=title;let first=true;
+function liveStart(){try{edStart()}catch(_){}liveTitle=title;liveReady=false;liveSig=null;livePend=null;liveBase=null;liveBaseV=null;if(liveUnsub){try{liveUnsub()}catch(_){}}liveDoc=dbCol.doc(liveId(title));const myT=title;let first=true;
 liveUnsub=liveDoc.onSnapshot(s=>{if(title!==myT)return;
-if(first){if(!s.exists&&s.metadata.fromCache)return;first=false;if(s.exists){const d=s.data()||{};liveT=d.t||0;if(d.json&&d.json!==stSig()){liveApply(d,false);toast('Ta trasa jest już we wspólnej bazie – pokazuję wspólną wersję'+(d.who?' (ostatnio zmieniał: '+d.who+')':'')+'.',8000)}else liveSig=stSig()}liveReady=true;if(!s.exists)liveTick();return}
-if(!s.exists||s.metadata.hasPendingWrites)return;const d=s.data()||{};if(d.by===CID||(d.t||0)<=liveT)return;liveT=d.t||0;if(liveBusy()){livePend=d;return}liveApply(d,true)},
+if(first){if(!s.exists&&s.metadata.fromCache)return;first=false;if(s.exists){const d=s.data()||{};liveT=d.t||0;liveBase=d.json||null;liveBaseV=d.v||null;if(d.json&&d.json!==stSig()){liveApply(d,false);toast('Ta trasa jest już we wspólnej bazie – pokazuję wspólną wersję'+(d.who?' (ostatnio zmieniał: '+d.who+')':'')+'.',8000)}else liveSig=stSig()}liveReady=true;if(!s.exists)liveTick();return}
+if(!s.exists||s.metadata.hasPendingWrites)return;const d=s.data()||{};if((d.v||null)===liveBaseV||livePushing)return;if(liveBusy()){livePend=d;return}liveMergeIn(d,d.by!==CID)},
 e=>{shState('Wspólna trasa: połączenie przerwane ('+((e&&e.code)||'błąd')+') – odśwież aplikację.')})}
 let edDoc=null,edUnsub=null,edData={},edMyC=0,edTimer=null;
 function edPing(chg){if(!edDoc||document.visibilityState==='hidden')return;const u=firebase.auth().currentUser,now=Date.now();if(chg)edMyC=now;const o={[CID]:{w:(u&&u.email)||'',t:now,c:edMyC}};
@@ -162,7 +182,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+' os.).');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v9.45-fb';
+const APPV='v9.46-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -283,7 +303,7 @@ for(const ck in res){const k=idx[ck];if(!k)continue;const L=res[ck];if(new Set(L
 {const ea={};docs.forEach(d=>{if(d.w0==null||!d.ck||!msAt(d))return;(ea[d.ck]=ea[d.ck]||[]).push({x:mday(d.t)-svE(d)-d.w0,d:dkey(d.t)})});
 for(const ck in ea){const k=idx[ck];if(!k)continue;const L=ea[ck],E=L.filter(x=>x.x< -10),c=C[k],old=+c.ea||0;let nv=0;if(new Set(E.map(x=>x.d)).size>=3&&E.length>=L.length*0.6)nv=Math.max(-180,Math.round(med(E.map(x=>x.x))/5)*5);if(nv!==old){if(nv)c.ea=nv;else delete c.ea;out.ea++}}}
 {const ds={},wh=String(S.a||'').trim()?WH:null;Object.values(by).forEach(L=>{const A=L.slice().sort((a,b)=>a.t-b.t)[0];if(!A||A.i!==0||A.st0==null||!msAt(A))return;const pa=[A.lat,A.lng];const dep=mday(A.t)-svE(A)-(wh?drvBase(wh,pa)*tvf*tfMul(wh,pa,A.st0,S.tf):0),off=dep-(A.st0-(+A.ds||0));if(off<-90||off>120)return;(ds[A.b]=ds[A.b]||[]).push({o:off,d:dkey(A.t)})});
-S.dso=S.dso||{};for(const b in ds){const L=ds[b];if(new Set(L.map(x=>x.d)).size<3)continue;const m=med(L.map(x=>x.o)),old=+S.dso[b]||0,tg=Math.abs(m)>=5?m:0;const nv=Math.max(-30,Math.min(60,Math.round(old+(tg-old)/2)));if(nv!==old){if(nv)S.dso[b]=nv;else delete S.dso[b];out.ds++}}}
+for(const b in ds){S.dso=S.dso||{};const L=ds[b];if(new Set(L.map(x=>x.d)).size<3)continue;const m=med(L.map(x=>x.o)),old=+S.dso[b]||0,tg=Math.abs(m)>=5?m:0;const nv=Math.max(-30,Math.min(60,Math.round(old+(tg-old)/2)));if(nv!==old){if(nv)S.dso[b]=nv;else delete S.dso[b];out.ds++}}}
 return out}
 const kmD=(a,b)=>{const R=6371,rd=Math.PI/180,dl=(b[0]-a[0])*rd,dn=(b[1]-a[1])*rd,q=Math.sin(dl/2)**2+Math.cos(a[0]*rd)*Math.cos(b[0]*rd)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q))};
 const drvBase=(a,b)=>{const km=kmD(a,b)*1.3,sp=km<20?35:km<60?55:75;return Math.max(3,km/sp*60)};
@@ -727,7 +747,7 @@ document.getElementById('rs').onclick=()=>askDlg('Wyczyścić historię i pamię
 document.getElementById('f').onchange=async e=>{const file=e.target.files[0];if(!file)return;
 await ready;const buf=await file.arrayBuffer();let txt;
 try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(_){txt=new TextDecoder('windows-1252').decode(buf)}
-const rows=parseCSV(txt);if(rows.length<2){info('Pusty lub nieczytelny plik.');return}
+const rows=parseCSV(txt);if(rows.length<2){info('Pusty lub nieczytelny plik.');return}{const h0=rows[0].map(x=>x.trim());if(!h0.includes('Leveringsnavn')&&!h0.includes('Leveringsadresse')){info('To nie jest plik z dostawami – brak kolumn Leveringsnavn / Leveringsadresse. Nic nie zmieniono.');toast('To nie jest plik z dostawami – nic nie zmieniono.',6000);return}}
 H=rows[0].map(x=>x.trim());title=file.name.replace(/\.csv$/i,'');
 pool=rows.slice(1).map(r=>{const d={};H.forEach((k,i)=>{let v=(r[i]??'').trim();if(NUM.has(k)&&v!==''){const n=Number(v.replace(',','.'));if(!isNaN(n))v=n}d[k]=v});return{id:++uid,d}});
 const nraw=pool.length;pool=mergeDup(pool);const nmerged=nraw-pool.length;addCust(pool.map(it=>[key(it),{n:g(it,'Leveringsnavn'),a:g(it,'Leveringsadresse'),z:g(it,'Postnr.'),c:g(it,'By'),f:hasFrost(it)?1:0,k:String(g(it,'Kundenummer')).trim()}]));
