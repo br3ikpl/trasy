@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.57-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.58-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -118,10 +118,12 @@ if(d>0&&isObj(L)&&isObj(R)){const o={};for(const k of new Set([...Object.keys(L)
 function dbSetBase(o,v){dbBaseV=v||null;dbBaseT=htree(o,3);try{localStorage.setItem('trasy:base',JSON.stringify({v:dbBaseV,t:dbBaseT}))}catch(_){}}
 function dbMergeIn(R,v){const L=JSON.parse(JSON.stringify(store));const M=merge3(dbBaseT,L,R,3);M.u=Math.max(L.u||0,R.u||0);mergeLast(M,{});const chg=cj(M)!==cj(L);dbSetBase(R,v);
 if(chg){adopt(M);try{localStorage.setItem(SK,JSON.stringify(store))}catch(_){}try{limApply()}catch(_){}try{showHist();showLast();renderMail();renderSet()}catch(_){}}return cj(M)!==cj(R)}
+const isOff=n=>!!(store&&store.off&&store.off[String(n).replace(/ \(2\)$/,'')]);
+function setOff(b,v){store.off=store.off||{};const mv=[];if(v){store.off[b]=1;[b,b+' (2)'].forEach(n=>{if(lists[n]){lists[n].forEach(x=>{if(!x.helper){x.auto=false;mv.push(x)}});lists[n]=[]}});pool=pool.concat(mv);openD[b]=false}else delete store.off[b];if(!Object.keys(store.off).length)delete store.off;persist();drvDirty=true;render();toast(v?b+' wyłączony – nie dostaje miejsc'+(mv.length?'. '+mv.length+' jego miejsc przeniesiono do Nieprzypisanych':'')+'. Kliknij 📲 Udostępnij kierowcom.':b+' znów jeździ i dostaje miejsca jak zwykle.',8000)}
 const isExtra=n=>/ \(2\)$/.test(n),baseOf=n=>String(n).replace(/ \(2\)$/,''),dLab=n=>isExtra(n)?baseOf(n)+' – trasa 2':n;
 function fixOrder(){const b=drivers.filter(x=>!isExtra(x));drivers.splice(0,drivers.length,...b.flatMap(x=>[x,x+' (2)']));drivers.forEach(n=>{if(!lists[n])lists[n]=[]})}
 const dIdx=n=>Math.max(0,drivers.filter(x=>!isExtra(x)).indexOf(baseOf(n)));
-const destList=n=>drivers.filter(d=>d!=n&&(!isExtra(d)||lists[d].length||baseOf(d)==baseOf(n))&&!(typeof lkOther==='function'&&loaded&&title&&lkOther(title,baseOf(d))));
+const destList=n=>drivers.filter(d=>d!=n&&!isOff(d)&&(!isExtra(d)||lists[d].length||baseOf(d)==baseOf(n))&&!(typeof lkOther==='function'&&loaded&&title&&lkOther(title,baseOf(d))));
 function splitRoute(n,k){const ex=n+' (2)';if(!lists[ex])lists[ex]=[];const moved=lists[n].splice(k-1);moved.forEach(x=>{if(!x.helper)x.auto=false});lists[ex]=lists[ex].concat(moved);render()}
 function adopt(s){if(!s||!s.days)return;s.src=s.src||{};let mig=false;for(const id in s.src)if(s.src[id].i==null){s.src[id].i=Date.now();mig=true}store=s;dbCache=null;(s.drivers||[]).forEach(n=>{if(!drivers.includes(n))drivers.push(n);if(!lists[n])lists[n]=[]});fixOrder();rebuild();if(mig)persist()}
 try{adopt(JSON.parse(localStorage.getItem(SK)))}catch(e){}
@@ -191,7 +193,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v9.57-fb';
+const APPV='v9.58-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -646,7 +648,7 @@ const ls=ids.slice(0,6).map(i=>i+(store.src[i].w>=0?' ('+DN[store.src[i].w].slic
 document.getElementById('hi').textContent=(ids.length?`Zapamiętane dni: ${ids.length} · klientów: ${n}. ${ls}${ids.length>6?' …':''}. `:'Brak historii. ')+(extra||'')}
 function rebuild(){hist={};for(const id in store.src){const s=store.src[id];for(const[k,d,f,p]of s.r){const e=hist[k]||(hist[k]={w:{},a:{},r:[0,0],p:0});e.a[d]=(e.a[d]||0)+1;if(s.w>=0){const w=e.w[s.w]=e.w[s.w]||{};w[d]=(w[d]||0)+1}e.r[0]+=f;e.r[1]++;if(p)e.p=p}}}
 function prune(){const lim=Date.now()-360*864e5;if(store.dpref)for(const id of Object.keys(store.dpref))if((store.dpref[id].t||0)<lim)delete store.dpref[id];for(const i of Object.keys(store.src))if((store.src[i].t||0)<lim)delete store.src[i];const ids=Object.keys(store.src);if(ids.length<=320)return;ids.sort((a,b)=>store.src[a].t-store.src[b].t);ids.slice(0,ids.length-320).forEach(i=>delete store.src[i])}
-function pick(cnt){let b=null,m=0;for(const d in cnt)if(cnt[d]>m&&lists[d]){m=cnt[d];b=d}return b}
+function pick(cnt){let b=null,m=0;for(const d in cnt)if(cnt[d]>m&&lists[d]){m=cnt[d];b=d}return b&&isOff(b)?null:b}
 const SUMK=['AntalPaller','AntalHalvPaller','AntalBure','AntalKvtPaller','AntalColli','BruttoKg.'];
 function mergeDup(arr){const m=new Map(),out=[];const bem=H.filter(c=>/^Leveringsbem/.test(c));
 for(const it of arr){if(!norm(g(it,'Leveringsnavn'))&&!norm(g(it,'Leveringsadresse'))){out.push(it);continue}
@@ -673,7 +675,8 @@ for(const id in store.src){const o=store.src[id];o.r=(o.r||[]).filter(x=>x[0]!==
 try{rebuild()}catch(e){}}persist();render()}
 function applySaved(){const day=store.days[wd]||{c:{},h:{}};const keep=[];let nh=0,nd=0,np=0;
 pool.forEach(it=>{if(isExc(it)){keep.push(it);return}const k=key(it),r=day.c[k];let d=null,o=.5;
-if(r&&lists[r.d]){d=r.d;o=r.f!=null?r.f:.5;nd++}
+if(r&&lists[r.d]&&!isOff(r.d)){d=r.d;o=r.f!=null?r.f:.5;nd++}
+else if(r&&isOff(r.d)){}
 else{const e=hist[k];if(e){d=pick(e.w[wd]||{})||pick(e.a);if(d){o=e.r[1]?e.r[0]/e.r[1]:.5;it.auto='h';nh++}}}
 if(d){it.o=o;lists[d].push(it)}else keep.push(it)});
 pool=keep;
@@ -729,8 +732,8 @@ dbBusy=false;if(retry)setTimeout(dbFlush,30000);else if(dbPend)dbFlush()}
 async function dbClean(v){try{const m0=await dbDoc.get();if(((m0.data&&m0.data())||{}).v!==v)return;const qs=await dbCol.get();const now=Date.now();for(const d of qs.docs){const id=d.id,x=d.data()||{};if(/^trasy2p_/.test(id)&&x.v!==v&&(now-(x.t||0))>180000)await dbCol.doc(id).delete();if(/^trasy2_\d+$/.test(id))await dbCol.doc(id).delete()}}catch(_){}}
 function save(){if(!loaded)return;const day=store.days[wd]=store.days[wd]||{c:{},h:{}};day.h={};day.u=Date.now();
 drivers.forEach(n=>{const L=lists[n],m=L.filter(x=>!x.helper&&!isExc(x)).length;let last=null,j=0;
-L.forEach(it=>{if(it.helper){if(!isExc(it))(day.h[n]=day.h[n]||[]).push({l:it.label,p:it.pal,a:last,e:it.ad||null,f:it.frost?1:0,q:it.q||null})}else{if(!it.auto&&!isExc(it))day.c[key(it)]={d:n,f:fr(j,m)};last=key(it);if(!isExc(it))j++}})});
-pool.forEach(it=>{delete day.c[key(it)]});removed.forEach(it=>{delete day.c[key(it)]});persist()}
+L.forEach(it=>{if(it.helper){if(!isExc(it))(day.h[n]=day.h[n]||[]).push({l:it.label,p:it.pal,a:last,e:it.ad||null,f:it.frost?1:0,q:it.q||null})}else{if(day.c[key(it)]&&isOff(day.c[key(it)].d)&&day.c[key(it)].d!==baseOf(n))it.offk=1;if(!it.auto&&!it.offk&&!isExc(it))day.c[key(it)]={d:n,f:fr(j,m)};last=key(it);if(!isExc(it))j++}})});
+pool.forEach(it=>{const r=day.c[key(it)];if(!(r&&isOff(r.d)))delete day.c[key(it)]});removed.forEach(it=>{delete day.c[key(it)]});persist()}
 const ymd=d=>String(d.getFullYear()%100).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
 const monOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const NOW=()=>new Date();
@@ -742,11 +745,12 @@ function setWeekDay(t,sm,over){const D=new Date(t),M=ymd(monOf(D)),k=ymd(D);stor
 for(const n in sm)sm[n]=sm[n].map((x,i)=>i==6?Math.round(x*10)/10:x);w[k]={d:sm,u:Date.now()};
 }
 function titleTs(){const m=title.match(/^(\d{2})(\d{2})(\d{2})/);if(m)return new Date(2000+Number(m[1]),+m[2]-1,+m[3]).getTime();return dateT()}
+const xName=n=>isExtra(n)?personOf(baseOf(n))+' (2)':personOf(n);
 const sv=(L,k)=>L.reduce((a,x)=>a+qv(x,k)+(k=='AntalPaller'&&!qv(x,'AntalPaller')&&!qv(x,'AntalHalvPaller')&&!qv(x,'AntalBure')&&!qv(x,'AntalKvtPaller')&&qv(x,'AntalColli')>0?1:0),0);
-function recordDay(){if(!loaded)return;const sm={};drivers.forEach(n=>{const L=lists[n];if(!L.length)return;sm[n]=[L.length,...['AntalPaller','AntalHalvPaller','AntalBure','AntalKvtPaller','AntalColli','BruttoKg.'].map(k=>sv(L,k))]});
+function recordDay(){if(!loaded)return;const sm={};drivers.forEach(n=>{const L=lists[n];if(!L.length)return;const v=[L.length,...['AntalPaller','AntalHalvPaller','AntalBure','AntalKvtPaller','AntalColli','BruttoKg.'].map(k=>sv(L,k))],k=xName(n);sm[k]=sm[k]?sm[k].map((y,i)=>y+v[i]):v});
 if(!Object.keys(sm).length)return;setWeekDay(titleTs(),sm,true)}
 function learnCurrent(){if(!loaded)return;recordDay();snap();const r=[],hh=[];
-drivers.forEach(n=>{const L=lists[n].filter(x=>!x.helper&&!isExc(x)&&!x.once),m=L.length;L.forEach((it,j)=>r.push([key(it),n,fr(j,m),+g(it,'Postnr.')||0]));
+drivers.forEach(n=>{const L=lists[n].filter(x=>!x.helper&&!isExc(x)&&!x.once&&!x.offk),m=L.length;L.forEach((it,j)=>r.push([key(it),n,fr(j,m),+g(it,'Postnr.')||0]));
 let last=null;lists[n].forEach(it=>{if(it.helper){if(!isExc(it)&&!it.once)hh.push([n,it.label,it.pal||'',last,it.ad||null,it.frost?1:0,it.q||null])}else last=key(it)})});
 if(!r.length)return;store.src[sid(title)]={w:wd,t:dateT(),r,h:hh,i:Date.now()};prune();rebuild();syncDay(wd);persist();showHist()}
 const DAYW=[['niedziel','søndag','sondag'],['poniedzia','mandag'],['wtorek','tirsdag'],['środa','sroda','onsdag'],['czwartek','torsdag'],['piątek','piatek','fredag'],['sobota','lørdag','lordag']];
@@ -847,7 +851,7 @@ drag.tgt={z:bz.dataset.z,ref:+T.dataset.id,after};hl(T.dataset.id+(after?'a':'b'
 function end(){if(!drag)return;clearInterval(drag.tm);drag.gh.remove();clr();const{it,tgt}=drag;drag=null;if(tgt)place(it,tgt);else render()}
 function sug(it){const s=sug0(it);return s&&loaded&&title&&lkOther(title,baseOf(s))?null:s}
 function sug0(it){const he=hist[key(it)];if(he&&!isExc(it)){const hd=pick(he.w[wd]||{})||pick(he.a);if(hd)return hd}const p=Number(g(it,'Postnr.'));if(!p)return null;let best=null,bd=1e9;
-const chk=(q,d)=>{if(q&&d&&lists[d]){const x=Math.abs(p-q);if(x<bd){bd=x;best=d}}};
+const chk=(q,d)=>{if(q&&d&&lists[d]&&!isOff(d)){const x=Math.abs(p-q);if(x<bd){bd=x;best=d}}};
 for(const n of drivers)for(const o of lists[n])if(!o.helper)chk(Number(g(o,'Postnr.')),n);
 for(const k in hist){const e=hist[k];if(e.p)chk(e.p,pick(e.w[wd]||{})||pick(e.a))}return best}
 let undoM=null,infoM='';
@@ -858,8 +862,8 @@ undoM={pool:[...pool],lists:Object.fromEntries(drivers.map(n=>[n,[...lists[n]]])
 const mp=new Map((best.s.r||[]).map(x=>[x[0],x]));
 const hel=drivers.map(n=>{let last=null;return[n,lists[n].map(x=>{if(x.helper)return{h:x,a:last};last=key(x);return null}).filter(Boolean)]});
 const asg={};drivers.forEach(n=>asg[n]=[]);const np=[];let moved=0;
-drivers.forEach(n=>{const L=lists[n].filter(x=>!x.helper);L.forEach((it,i)=>{const r=isExc(it)?null:mp.get(key(it));if(r&&asg[r[1]]){if(r[1]!==n)moved++;it.auto='h';asg[r[1]].push([it,r[2]])}else asg[n].push([it,(i+.5)/L.length])})});
-pool.forEach(it=>{const r=isExc(it)?null:mp.get(key(it));if(r&&asg[r[1]]){it.auto='h';asg[r[1]].push([it,r[2]]);moved++}else np.push(it)});
+drivers.forEach(n=>{const L=lists[n].filter(x=>!x.helper);L.forEach((it,i)=>{const r=isExc(it)?null:mp.get(key(it));if(r&&asg[r[1]]&&!isOff(r[1])){if(r[1]!==n)moved++;it.auto='h';asg[r[1]].push([it,r[2]])}else asg[n].push([it,(i+.5)/L.length])})});
+pool.forEach(it=>{const r=isExc(it)?null:mp.get(key(it));if(r&&asg[r[1]]&&!isOff(r[1])){it.auto='h';asg[r[1]].push([it,r[2]]);moved++}else np.push(it)});
 drivers.forEach(n=>{lists[n]=asg[n].sort((a,b)=>a[1]-b[1]).map(x=>x[0])});
 hel.forEach(([n,hs])=>hs.forEach(({h,a})=>{const L=lists[n];let i=0;if(a){const j=L.findIndex(y=>!y.helper&&key(y)==a);i=j<0?L.length:j+1}while(L[i]&&L[i].helper)i++;L.splice(i,0,h)}));
 pool=np;
@@ -967,7 +971,7 @@ autoMsg[n]='Wyliczono start '+hmf(lo)+'.'+det+mtxt;setStart(n,hmf(lo),false,true
 function startRow(n){const o=((store.st||{})[sid(title)]||{})[n],cur=hmf(startOf(n));const i=timeIn(h('input',{type:'text',value:cur,style:'width:64px;min-width:0;text-align:center'}));i.onchange=()=>setStart(n,i.value.trim(),true);
 return h('div',{class:'row',style:'align-items:center;margin:2px 0'},h('span',{class:'mu'},'🕑 Start trasy:'),i,o?h('button',{class:'s',title:'Wraca do zapamiętanego startu kierowcy (ustawienia)',onclick:()=>setStart(n,'')},'Zapamiętany'):null,h('button',{class:'s',title:'Wylicza najpóźniejszą godzinę startu, przy której żadne okno ani „najpóźniej" nie zostanie złamane',onclick:()=>autoStart(n)},'⚙ Wylicz start'),h('span',{class:'mu'},'koniec ok. '+(endEta(n)||'–')+' (szacunek)'),autoMsg[n]?h('div',{class:'mu',style:'flex:1 1 100%;color:var(--ac)'},autoMsg[n]):null)}
 const optD={};
-function optBox(n,start,rowEl){const d=h('details',{style:'margin:6px 0;border:1px solid var(--bd);border-radius:12px;padding:0 10px;background:var(--card)'},h('summary',{style:'cursor:pointer;padding:12px 4px;font-weight:600;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px'},h('span',{style:'flex:1;min-width:0'},'⚙ Opcje trasy · ',dLab(n)),h('button',{class:'s p keep',style:'flex:none;margin-left:auto;padding:10px 14px',onclick:e=>{e.preventDefault();e.stopPropagation();openD[n]=false;render();setTimeout(()=>{const x=document.querySelector('#app [data-h="'+n+'"]');if(x)x.scrollIntoView({block:'start'})},60)}},'▴ Zwiń trasę')),start,rowEl,subRow(n),depRow(n));d.open=!!optD[n];d.addEventListener('toggle',()=>{optD[n]=d.open});return d}
+function optBox(n,start,rowEl){const d=h('details',{style:'margin:6px 0;border:1px solid var(--bd);border-radius:12px;padding:0 10px;background:var(--card)'},h('summary',{style:'cursor:pointer;padding:12px 4px;font-weight:600;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px'},h('span',{style:'flex:1;min-width:0'},'⚙ Opcje trasy · ',dLab(n)),h('button',{class:'s p keep',style:'flex:none;margin-left:auto;padding:10px 14px',onclick:e=>{e.preventDefault();e.stopPropagation();openD[n]=false;render();setTimeout(()=>{const x=document.querySelector('#app [data-h="'+n+'"]');if(x)x.scrollIntoView({block:'start'})},60)}},'▴ Zwiń trasę')),start,rowEl,subRow(n),depRow(n),isExtra(n)||LIM?null:h('div',{class:'row',style:'margin:8px 0'},h('button',{class:'s',title:'Kierowca nie dostaje miejsc (ani z historii, ani z sugestii), dopóki go nie włączysz.',onclick:()=>setOff(baseOf(n),true)},'⏸ Wyłącz kierowcę (nie jedzie)')));d.open=!!optD[n];d.addEventListener('toggle',()=>{optD[n]=d.open});return d}
 function zone(n,L){return h('div',{class:'zone','data-z':n},L.map((it,i)=>card(it,n,i)),L.length?null:h('div',{class:'mu',style:'padding:14px'},'Przeciągnij tutaj'))}
 const openD={};let locked=false;try{locked=localStorage.getItem('trasy:lock')=='1'}catch(e){}if(store.lock!=null)locked=store.lock==1;
 function applyLock(){document.querySelectorAll('button,select,input').forEach(el=>{if(el.closest('#bar')||el.closest('#dlg')||el.closest('#mdlg')||el.id=='dbq'||el.id=='lock'||el.classList.contains('keep'))return;el.disabled=locked&&loaded});const b=document.getElementById('app');if(b)b.classList.toggle('locked',locked&&loaded)}
@@ -995,14 +999,16 @@ function undoTrack(){if(!FE.undo||!loaded)return;const s=stSig();if(s==null)retu
 function undoDo(){if(!undoS.length)return;const s=undoS.pop();const o=JSON.parse(s);pool=o.pool;removed=o.removed;drivers.forEach(n=>{lists[n]=o.lists[n]||[]});undoLast=s;undoSkip=true;infoM='';toast('Cofnięto ostatnią zmianę');render()}
 function sentBadge(n){if(!FE.sent)return null;const R=(store.sent||{})[sid(title)];if(!R||!R.s)return null;const b=baseOf(n),pv=R.s[b];if(pv===undefined||!hasRoute(b))return null;const ok=pv===sigB(b);return h('span',{class:'b'+(ok?'':' w'),style:'margin-left:6px',title:ok?'Plik tego kierowcy został wysłany mailem i od tej pory nic się nie zmieniło.':'Po ostatniej wysyłce zmieniła się trasa tego kierowcy – wyślij poprawioną wersję.'},ok?'✓ wysłano':'⚠ zmiana po wysyłce')}
 try{['undo','sent'].forEach(k=>{const e=document.getElementById('ft_'+k);if(!e)return;e.checked=!!FE[k];e.onchange=()=>{FE[k]=e.checked?1:0;try{localStorage.setItem('trasy:feat',JSON.stringify(FE))}catch(_){}if(k=='undo'){undoS.length=0;undoLast=null;undoTitle=null}if(loaded)render()}})}catch(e){}
-function render(){const A=document.getElementById('app');A.textContent='';try{undoTrack()}catch(e){}save();try{liveTick()}catch(e){}try{edRender()}catch(e){}try{lkCheck()}catch(e){}try{drvAuto()}catch(e){}try{phPlanner()}catch(e){}try{autoLearn()}catch(e){}ETA={};drivers.forEach(n=>{if(lists[n].length)ETA[n]=etaMap(n)});{const xc=document.getElementById('xcc');if(xc)xc.hidden=!loaded;if(loaded&&!window.__fold){window.__fold=1;['csc','lastc'].forEach(i=>{const d=document.getElementById(i);if(d)d.open=false})}}
+let edEl=null;document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&t.type==='text'&&t.closest&&t.closest('#app')){t._pv=t.value;edEl=t}},true);
+function flushEd(){const t=edEl;if(!t||t._pv===undefined||t.value===t._pv||typeof t.onchange!=='function')return false;t._pv=t.value;edEl=null;const f=t.onchange;t.onchange=null;try{f()}catch(_){}return true}
+function render(){flushEd();const A=document.getElementById('app');A.textContent='';try{undoTrack()}catch(e){}save();try{liveTick()}catch(e){}try{edRender()}catch(e){}try{lkCheck()}catch(e){}try{drvAuto()}catch(e){}try{phPlanner()}catch(e){}try{autoLearn()}catch(e){}ETA={};drivers.forEach(n=>{if(lists[n].length)ETA[n]=etaMap(n)});{const xc=document.getElementById('xcc');if(xc)xc.hidden=!loaded;if(loaded&&!window.__fold){window.__fold=1;['csc','lastc'].forEach(i=>{const d=document.getElementById(i);if(d)d.open=false})}}
 A.append(h('div',{class:'tbar'},h('button',{class:'s p',onclick:matchSimilar},'Dopasuj do podobnego dnia'),undoM?h('button',{class:'s',onclick:undoMatch},'Cofnij dopasowanie'):null,LIM?null:h('button',{class:'s keep'+(dlk()?' p':''),onclick:toggleDLock,title:'Blokuje tylko kierowcom zmianę kolejności. Ty i inni planiści dalej możecie edytować.'},dlk()?'🚚 Odblokuj kierowcom':'🚚 Zablokuj kierowcom'),(()=>{const me=String((firebase.auth().currentUser||{}).email||'').toLowerCase(),M=(store.mail||{}).d||{};const mine=me&&Object.keys(M).some(b=>String(M[b]||'').trim().toLowerCase()===me);return mine?h('button',{class:'s keep',title:'Przełącza ten telefon na widok kierowcy z przyciskami Dostarczono, zdjęciami i nawigacją. Wrócisz przyciskiem „← Widok planisty”.',onclick:()=>{try{localStorage.setItem('trasy:asdrv','1')}catch(_){}location.reload()}},'🚚 Jadę – mój widok kierowcy'):null})(),LIM?null:h('button',{class:'s keep'+(dsw()?' p':''),onclick:toggleSwap,title:'Pozwala kierowcom przekazywać sobie dostawy przyciskiem ↪'},dsw()?'🔁 Wyłącz przekazywanie':'🔁 Pozwól przekazywać'),LIM?null:h('button',{class:'s keep',onclick:pvOpen,title:'Pokazuje aplikację tak, jak widzi ją wybrany kierowca'},'👁 Widok kierowcy'),LIM?null:h('button',{class:'s',onclick:pubDrivers,title:'Wysyła kierowcom ich trasy do podglądu w aplikacji (każdy widzi tylko swoją). Potem zmiany trafiają do nich same.'},'📲 Udostępnij kierowcom'),h('button',{id:'fold',class:'s keep',onclick:foldAll},anyOpen()?'⊟ Zwiń trasy':'⊞ Rozwiń trasy'),FE.undo&&undoS.length?h('button',{class:'s',onclick:undoDo},'↶ Cofnij ('+undoS.length+')'):null,h('button',{id:'cmpb',class:'s keep'+(compact?' p':''),onclick:toggleCmp},compact?'👁 Pełny widok':'👁 Widok skrócony'),h('button',{id:'lock',class:'s keep'+(locked?' p':''),onclick:toggleLock},locked?'🔒 Odblokuj':'🔓 Zablokuj')),...(infoM?[h('div',{class:'mu'},infoM)]:[]));
 A.append(h('div',{class:'sec'},h('h2',{},`Nieprzypisane (${pool.length})`),pool.length?h('button',{class:'s',onclick:()=>{[...pool].forEach(it=>{const s=isExc(it)?null:sug(it);if(s){it.auto=false;detach(it);insertNear(it,s)}});render()}},'Przypisz wg sugestii'):null,removed.length?h('button',{class:'s',onclick:restoreAll},`Przywróć usunięte (${removed.length})`):null));
 {const all=[...pool,...drivers.flatMap(n=>lists[n])],kg=all.reduce((t,x)=>t+qv(x,'BruttoKg.'),0),pl=all.reduce((t,x)=>t+qv(x,'AntalPaller')+qv(x,'AntalHalvPaller')/2+qv(x,'AntalBure')/2,0);
 const tn=(Math.round(kg/10)/100).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' t',pn=(Math.round(pl*10)/10).toLocaleString('pl-PL',{maximumFractionDigits:1});
 A.append(h('div',{class:'mu',style:'margin:2px 0 8px'},'Razem: ',h('b',{},tn),' · ',h('b',{},pn+' palet')))}
 A.append(zone('',pool));
-drivers.forEach(n=>{if(isExtra(n)&&!lists[n].length)return;const L=lists[n].filter(x=>!x.helper);const sum=k=>lists[n].reduce((a,x)=>a+qv(x,k),0);
+drivers.forEach(n=>{if(isExtra(n)&&!lists[n].length)return;if(isOff(n)&&!lists[n].length){if(!isExtra(n))A.append(h('div',{class:'card plain',style:'display:flex;align-items:center;gap:8px;opacity:.6;padding:10px 12px'},h('span',{style:'flex:1'},'⏸ ',h('b',{},n),' – nie jedzie (wyłączony)'),LIM?null:h('button',{class:'s p',onclick:ev=>{ev.stopPropagation();setOff(n,false)}},'▶ Włącz')));return}const L=lists[n].filter(x=>!x.helper);const sum=k=>lists[n].reduce((a,x)=>a+qv(x,k),0);
 const op=n in openD?openD[n]:false;
 A.append(h('div',Object.assign({class:'card plain dh'+(op?' open':''),'data-h':n,onclick:()=>{openD[n]=!op;render()}},op?{}:{'data-z':n,class:'zone card plain dh'}),h('span',{class:'ar'},op?'▾':'▸'),h('b',{},`${dLab(n)} (${lists[n].length})`),sentBadge(n),drvBadge(n),!isExtra(n)&&subOf(n)?h('span',{class:'b w'},'🔁 jedzie '+subOf(n)):null,drvStartOf(n)!=null?h('span',{class:'b',title:'Godzinę startu ustawił kierowca w telefonie'},'🕑 '+hmf(drvStartOf(n))):null,(()=>{const o=lkOther(title,baseOf(n));return o?h('span',{class:'b w'},'✋ '+lkName(o)+' edytuje'):null})(),h('span',{class:'mu',style:'flex:1;text-align:right'+(wn(n)?';color:#e0a030':'')},lists[n].length?`P ${sum('AntalPaller')} · ½P ${sum('AntalHalvPaller')}${sum('AntalBure')?' · wózki '+sum('AntalBure'):''} · ${Math.round(sum('BruttoKg.'))} kg${hw(n)}`:(op?'':'przeciągnij tu miejsce'))));
 if(!op)return;
@@ -1040,7 +1046,7 @@ const out=[];
 drivers.forEach(n=>{const di=dIdx(n);const L=lists[n];if(!L.length)return;const items=L.filter(x=>!x.helper);
 const sum=k=>L.reduce((a,x)=>a+qv(x,k),0);
 const sP=sum('AntalPaller'),sH=sum('AntalHalvPaller'),sK=Math.round(sum('BruttoKg.')*10)/10;
-const sB=sum('AntalBure'),sQ=sum('AntalKvtPaller');out.push({t:'banner',di,v:[n+' · '+L.length+' stops · P '+sP+(sH?' · ½P '+sH:'')+(sB?' · bure '+sB:'')+(sQ?' · Kvt '+sQ:'')+' · '+Math.round(sK)+' kg']});
+const sB=sum('AntalBure'),sQ=sum('AntalKvtPaller');out.push({t:'banner',di,v:[xName(n)+' · '+L.length+' stops · P '+sP+(sH?' · ½P '+sH:'')+(sB?' · bure '+sB:'')+(sQ?' · Kvt '+sQ:'')+' · '+Math.round(sK)+' kg']});
 out.push({t:'head',di,v:['Lp.',...used]});
 let k=0;L.forEach(it=>{k++;if(it.helper)out.push({t:'helper',di,k,fr:!!it.frost,v:[k,...used.map(c=>c=='Leveringsnavn'?nmx(it):c=='Kundenummer'?custNo(it):c=='Rute'?rtN(it.rt||comRute(n)):/^Antal|^BruttoKg/.test(c)?val(c,qv(it,c)||''):c=='Leveringsadresse'?((it.ad||{}).a||''):c=='Postnr.'?((it.ad||{}).z||''):c=='By'?((it.ad||{}).c||''):'')]});
 else{out.push({t:'item',di,k,fr:hasFrost(it),v:[k,...used.map(c=>c=='Leveringsnavn'?nmx(it):c=='Kundenummer'?custNo(it):c=='Rute'?rtN(it.d.Rute||comRute(n)):val(c,it.d[c]??''))]})}});
@@ -1103,7 +1109,7 @@ let bkArm=0;function confirm_ok(){return true}
 const SUMC=[['Driver',null],['Stops','n'],['Pallets','AntalPaller'],['Half pallets','AntalHalvPaller'],['Bure','AntalBure'],['Quarter pallets','AntalKvtPaller'],['Colli','AntalColli'],['Kg','BruttoKg.']];
 function summaryData(){const rows=[];const tot=SUMC.slice(1).map(()=>0);
 drivers.forEach(n=>{const di=dIdx(n);const L=lists[n];if(!L.length)return;const v=SUMC.slice(1).map(([,k])=>k=='n'?L.length:Math.round(sv(L,k)*10)/10);
-v.forEach((x,i)=>tot[i]+=x);rows.push({n,di,v})});
+v.forEach((x,i)=>tot[i]+=x);rows.push({n:xName(n),di,v})});
 return{rows,tot:tot.map(x=>Math.round(x*10)/10)}}
 const WDN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],WDS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function weekLayout(key0,mo){if(!key0){recordDay();dropOldWeeks()}const fk=ymd(monOf(new Date(titleTs()))),key=key0||(fk>=curWk()?fk:curWk());const M=new Date(2000+Number(key.slice(0,2)),+key.slice(2,4)-1,+key.slice(4,6)),wk=(store.wk||{})[key]||{};const keys=Object.keys(wk).sort().filter(k=>{if(!mo)return true;const d=new Date(2000+Number(k.slice(0,2)),+k.slice(2,4)-1,+k.slice(4,6));return d.getMonth()==mo.m&&d.getFullYear()==mo.y});
