@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.80-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.81-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -212,7 +212,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v9.80-fb';
+const APPV='v9.81-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -281,8 +281,8 @@ const D=h('div',{id:'drvp'});ov.append(h('div',{class:'card plain',style:'min-he
 document.body.append(ov);document.body.style.overflow='hidden';const col=firebase.firestore().collection('kierowcy');
 PV={D,col,sel};const go=()=>{DV={all:DRV,me:sel.value,open:null,ownOpen:true,preview:true};drvRender(D,col)};sel.onchange=go;go()}
 function pvClose(){const o=document.getElementById('pvov');if(o)o.remove();document.body.style.overflow='';PV=null;DV={all:{},me:'',open:null,ownOpen:true}}
-function vacBox(col){const mine=(DV.all||{})[DV.me];if(DV.preview)return null;const R=(((mine&&mine.st)||{}).__wolne||{}).r||[];const today=ymdS(new Date());const L=R.filter(v=>v&&v.b>=today).sort((a,b)=>a.a<b.a?-1:1);
-const save=r=>{if(!mine){toast('Najpierw planista musi raz udostępnić ci trasę.',6000);return}col.doc(DV.me).update(new firebase.firestore.FieldPath('st','__wolne'),{r,t:Date.now()}).then(()=>toast('Zapisano wolne.',3000)).catch(e=>toast('Nie udało się zapisać ('+((e&&e.code)||'błąd')+').',8000))};
+function vacBox(col){const mine=(DV.all||{})[DV.me];const R=(((mine&&mine.st)||{}).__wolne||{}).r||[];const today=ymdS(new Date());const L=R.filter(v=>v&&v.b>=today).sort((a,b)=>a.a<b.a?-1:1);
+const save=r=>{if(DV.preview){toast('To tylko podgląd – kierowca zaznacza wolne w swoim telefonie.',5000);return}if(!mine){toast('Najpierw planista musi raz udostępnić ci trasę.',6000);return}col.doc(DV.me).update(new firebase.firestore.FieldPath('st','__wolne'),{r,t:Date.now()}).then(()=>toast('Zapisano wolne.',3000)).catch(e=>toast('Nie udało się zapisać ('+((e&&e.code)||'błąd')+').',8000))};
 const a=h('input',{type:'date',value:today,style:'width:auto'}),b=h('input',{type:'date',value:today,style:'width:auto'});
 const box=h('details',{class:'card plain'},h('summary',{},h('b',{},'🏖 Moje wolne'),L.length?h('span',{class:'mu'},' · '+L.map(v=>dmy(v.a)+(v.b!==v.a?'–'+dmy(v.b):'')).join(', ')):null),
 h('div',{class:'mu',style:'margin:6px 0'},'Zaznacz dni, kiedy nie jeździsz. Planista zobaczy to na czerwono.'),
