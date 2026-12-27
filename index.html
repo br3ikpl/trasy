@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.71-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.72-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -195,7 +195,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v9.71-fb';
+const APPV='v9.72-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -1195,7 +1195,7 @@ try{if(gm&&inClaude())claude.use('mcp').then(m=>{if(m){gb.hidden=false;mb.hidden
 document.getElementById('mdlg').hidden=false;fitTo()}
 const b64=u=>{u=new Uint8Array(u);let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t)};
 let gmBusy=false;
-const GTK='trasy:gmtok',inClaude=()=>{try{return typeof claude!=='undefined'&&!!claude.use}catch(_){return false}};const GCID0='750190873283-icbi23m3hja598tnhlt1p089fk79h3jd.apps.googleusercontent.com';const gcid=()=>String(SET().gcid||GCID0||'').trim();
+const GTK='trasy:gmtok',inClaude=()=>{try{return typeof claude!=='undefined'&&!!claude.use}catch(_){return false}};const GCID0='750190873283-p8mkdg90jjotsq9km72c14fsut89elhp.apps.googleusercontent.com';const gcid=()=>{const v=String(SET().gcid||'').trim();return v&&!/icbi23m3hja598/.test(v)?v:GCID0};
 let gisP=null,gisTC=null,gisCB=null;
 function gisLoad(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();if(!gisP)gisP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=()=>res();sc.onerror=()=>{gisP=null;rej(new Error('Nie można wczytać logowania Google – sprawdź internet.'))};document.head.append(sc)});return gisP}
 function gmTok(){try{const o=JSON.parse(localStorage.getItem(GTK)||'null');if(o&&o.e>Date.now()+60000)return o.t}catch(_){}return null}
