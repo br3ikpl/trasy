@@ -42,7 +42,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #bar{flex-wrap:wrap}#bar button{flex:1 1 auto;font-size:14.5px;padding:12px 8px}
 #menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px;user-select:none}#menu>summary::-webkit-details-marker{display:none}#menu>summary::before{content:'▸';width:16px;display:inline-block}#menu[open]>summary::before{content:'▾'}#menu[open]{border-color:var(--ac)}#menu>details{margin-left:0}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.66-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v9.67-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu: pliki, historia, baza, maile, ustawienia, kopia</b></summary>
@@ -195,7 +195,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v9.66-fb';
+const APPV='v9.67-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -468,7 +468,7 @@ el.append(h('div',{class:'row',style:'margin-top:4px'},h('span',{style:'flex:1;m
 (function(){const u=()=>{const e=document.getElementById('offl');if(e)e.hidden=navigator.onLine};window.addEventListener('online',()=>{u();toast('Zasięg wrócił – wysyłam zmiany.',3000)});window.addEventListener('offline',u);u();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 const ready=(async()=>{try{if(typeof firebase==='undefined'){shState('Brak połączenia z Firebase – sprawdź internet i odśwież.');return}
-firebase.initializeApp(FB_CFG);const auth=firebase.auth(),fdb=firebase.firestore();try{await fdb.enablePersistence({synchronizeTabs:true})}catch(_){}
+firebase.initializeApp(FB_CFG);const auth=firebase.auth(),fdb=firebase.firestore();try{gmResume()}catch(_){}try{await fdb.enablePersistence({synchronizeTabs:true})}catch(_){}
 const lg=()=>{const e=document.getElementById('lgE').value.trim(),p=document.getElementById('lgP').value,m=document.getElementById('lgM');if(!e||!p){m.textContent='Wpisz e-mail i hasło.';return}m.textContent='Loguję…';auth.signInWithEmailAndPassword(e,p).then(()=>{m.textContent=''}).catch(x=>{const c=x&&x.code||'';m.textContent=c.includes('invalid')||c.includes('wrong')||c.includes('not-found')?'Zły e-mail albo hasło.':c.includes('too-many')?'Za dużo prób – spróbuj za chwilę.':c.includes('network')?'Brak internetu.':'Błąd logowania ('+c+').'})};
 document.getElementById('lgB').onclick=lg;document.getElementById('lgP').onkeydown=e=>{if(e.key=='Enter')lg()};
 document.getElementById('lgOut').onclick=()=>askDlg('Wylogować?','Dane zostają we wspólnej bazie. Na tym telefonie trzeba będzie znów się zalogować.','Wyloguj',()=>{auth.signOut().then(()=>location.reload())});
@@ -1190,11 +1190,30 @@ const cp=(id)=>{const el=document.getElementById(id);try{navigator.clipboard.wri
 document.getElementById('mdcto').onclick=()=>cp('mdto');document.getElementById('mdcsub').onclick=()=>cp('mdsub');
 document.getElementById('mdno').onclick=()=>{document.getElementById('mdlg').hidden=true};document.getElementById('mdgo').onclick=()=>{document.getElementById('mdlg').hidden=true;go()};const gb=document.getElementById('mdgm');gb.hidden=true;gb.disabled=false;gb.onclick=()=>{const t=edTo();if(!t.length){toast('Brak adresatów – wpisz adres w polu „Do".');return}const bad=t.filter(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));if(bad.length){toast('Niepoprawny adres: '+bad[0]);return}document.getElementById('mdlg').hidden=true;gm(t,edSub())};
 const mb=document.getElementById('mdme');mb.hidden=true;mb.onclick=()=>{const me=(mailCfg().me||{}).e,t=(me||'').split(/[;,\s]+/).filter(Boolean);if(!t.length){toast('Brak Twojego adresu w sekcji „Adresaci maili".');return}document.getElementById('mdlg').hidden=true;gm(t,edSub())};
-try{if(gm&&typeof claude!=='undefined')claude.use('mcp').then(m=>{if(m){gb.hidden=false;mb.hidden=false}}).catch(()=>{})}catch(e){}
+try{if(gm&&inClaude())claude.use('mcp').then(m=>{if(m){gb.hidden=false;mb.hidden=false}}).catch(()=>{});else if(gm&&typeof firebase!=='undefined'){gb.hidden=false;mb.hidden=false}}catch(e){}
 document.getElementById('mdlg').hidden=false;fitTo()}
 const b64=u=>{u=new Uint8Array(u);let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t)};
 let gmBusy=false;
-async function gmailSend(kind,to,subject,body){if(gmBusy)return;gmBusy=true;try{const mcp=await claude.use('mcp');if(!mcp){toast('Gmail jest niedostępny w tym widoku.');return}
+const GTK='trasy:gmtok',inClaude=()=>{try{return typeof claude!=='undefined'&&!!claude.use}catch(_){return false}};let gmApp=null;
+function gmAuth(){if(!gmApp){try{gmApp=firebase.app('gm')}catch(_){gmApp=firebase.initializeApp(FB_CFG,'gm')}}return gmApp.auth()}
+function gmProv(){const p=new firebase.auth.GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/gmail.send');const me=((mailCfg().me||{}).e||'').split(/[;,\s]+/)[0];p.setCustomParameters(me?{login_hint:me,prompt:'select_account'}:{prompt:'select_account'});return p}
+function gmTok(){try{const o=JSON.parse(localStorage.getItem(GTK)||'null');if(o&&o.e>Date.now()+60000)return o.t}catch(_){}return null}
+function gmSave(c){if(c&&c.accessToken){try{localStorage.setItem(GTK,JSON.stringify({t:c.accessToken,e:Date.now()+55*60000}))}catch(_){}return c.accessToken}return null}
+function gmErr(e){const c=(e&&e.code)||'',m=(e&&e.message)||String(e);if(/operation-not-allowed/.test(c))return 'W Firebase nie jest włączone logowanie Google (Authentication → Sign-in method → Google).';if(/unauthorized-domain/.test(c))return 'Dodaj br3ikpl.github.io w Firebase: Authentication → Settings → Authorized domains.';if(/popup-closed|cancelled-popup/.test(c))return 'Logowanie Google przerwane.';if(/access_denied|access-denied/.test(m))return 'Google odmówił dostępu – sprawdź, czy jesteś dodany jako użytkownik testowy.';return m}
+function gmLogin(){const a=gmAuth(),p=gmProv();return a.signInWithPopup(p).then(r=>gmSave(r.credential)).catch(async e=>{const c=(e&&e.code)||'';if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c)){try{localStorage.setItem('trasy:gmpend','1')}catch(_){}await a.signInWithRedirect(p);return null}throw e})}
+function gmResume(){let pend=null;try{pend=localStorage.getItem('trasy:gmpend')}catch(_){}if(!pend)return;try{localStorage.removeItem('trasy:gmpend')}catch(_){}gmAuth().getRedirectResult().then(r=>{if(r&&gmSave(r.credential))toast('Połączono z Gmailem. Kliknij wysyłkę jeszcze raz.',8000)}).catch(e=>toast('Gmail: '+gmErr(e),12000))}
+const b64s=t=>btoa(unescape(encodeURIComponent(t))),wrap76=t=>t.replace(/.{76}/g,'$&\r\n');
+function mimeRaw(to,subject,body,fn,buf){const bd='=_trasy_'+Date.now().toString(36),enc='=?UTF-8?B?'+b64s(fn)+'?=';const L=['To: '+to.join(', '),'Subject: =?UTF-8?B?'+b64s(subject)+'?=','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+bd+'"','','--'+bd,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',wrap76(b64s(body)),'--'+bd,'Content-Type: '+MIME+'; name="'+enc+'"','Content-Disposition: attachment; filename="'+enc+'"','Content-Transfer-Encoding: base64','',wrap76(b64(buf)),'--'+bd+'--',''];return btoa(L.join('\r\n')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function gmApiPost(t,raw){return fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({raw})})}
+async function gmailSend(kind,to,subject,body){if(gmBusy)return;
+if(!inClaude()){gmBusy=true;let tp=gmTok();const lp=tp?null:gmLogin();try{if(!tp){toast('Logowanie do Gmaila…',30000);tp=await lp;if(!tp)return}
+let buf;if(kind=='sum'){WS=true;try{buf=await makeFile()}finally{WS=false}}else buf=await makeFile();if(!buf)return;
+const fn=kind=='sum'?title+' trasy i podsumowanie.xlsx':title+'.xlsx';const raw=mimeRaw(to,subject,body,fn,buf);toast('Wysyłam…',60000);
+let r=await gmApiPost(tp,raw);if(r.status===401){try{localStorage.removeItem(GTK)}catch(_){}toast('Sesja Gmaila wygasła – kliknij wysyłkę jeszcze raz, żeby się zalogować.',12000);return}
+if(!r.ok){let j={};try{j=await r.json()}catch(_){}const m=(j.error&&j.error.message)||('HTTP '+r.status);toast(/has not been used|disabled/i.test(m)?'Gmail API nie jest włączone w Google Cloud dla projektu trasy-dk.':/insufficient|scope/i.test(m)?'Brak zgody na wysyłanie – zaloguj się ponownie i zaznacz zgodę na wysyłanie maili.':'Gmail nie wysłał: '+m,20000);try{localStorage.removeItem(GTK)}catch(_){}return}
+toast('Wysłano do: '+to.join(', '),20000);if(kind=='routes'){try{recordSent(to)}catch(_){}}}
+catch(e){toast('Gmail: '+gmErr(e),15000)}finally{gmBusy=false}return}
+gmBusy=true;try{const mcp=await claude.use('mcp');if(!mcp){toast('Gmail jest niedostępny w tym widoku.');return}
 let buf;if(kind=='sum'){WS=true;try{buf=await makeFile()}finally{WS=false}}else buf=await makeFile();if(!buf)return;
 const fn=kind=='sum'?title+' trasy i podsumowanie.xlsx':title+'.xlsx';const content=b64(buf);toast('Wysyłam…',60000);
 try{await mcp.callTool('Gmail','send_message',{to,subject,body,attachments:[{content,filename:fn,mimeType:MIME}]});toast('Wysłano do: '+to.join(', '),20000);if(kind=='routes'){try{recordSent(to)}catch(_){}}}
