@@ -122,7 +122,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.4-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.5-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -130,6 +130,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 <details class="card plain" id="lastc" hidden><summary><b>Ostatnie trasy</b></summary><div class="mu">Układ zapisuje się sam przy każdej zmianie (kierowcy, kolejność, ręczne wiersze, ilości). Wczytujesz je bez CSV, dokładnie tak jak były ułożone. Po otwarciu aplikacji wraca ostatnio układana trasa.</div><div class="row"><input type="file" id="xr" accept=".xlsx,.xls"></div><div class="mu" style="margin-top:2px">↑ albo wgraj wyeksportowany plik Excel – trasy ułożą się tak samo jak w pliku.</div><div class="row"><select id="lastsel"></select><button class="s p" id="lastbtn">Wczytaj</button></div></details>
 <details class="card plain" id="xcc" hidden><summary><b>Uzupełnij braki z CSV</b></summary><div class="mu" style="margin-top:6px">Gdy trasy wczytane z Excela nie mają Frost, okienek czasowych albo uwag: dołącz plik CSV z tego dnia. Trasy, kolejność i ilości zostają bez zmian – program tylko dopisuje brakujące dane.</div><div class="row"><input type="file" id="xc" accept=".csv,text/csv,text/plain"></div><div class="mu" id="xci"></div></details>
 <details class="card plain" id="hic"><summary><b>Historia (automatyczne przypisywanie)</b></summary>
+<div id="corw" style="margin:6px 0 12px"></div>
 <div class="mu">Wgraj naraz gotowe Excele z poprzednich dni (miesiąc lub więcej). Program nauczy się, kto jeździ do którego klienta i w jakiej kolejności, osobno dla dni tygodnia.</div>
 <div class="row"><input type="file" id="xl" accept=".xlsx,.xls" multiple></div>
 <div class="row"><button class="s" id="rs">Wyczyść historię i pamięć</button></div>
@@ -326,7 +327,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.4-fb';
+const APPV='v10.5-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -792,7 +793,7 @@ const msg=ok?'Uzupełniono '+ok+' miejsc z CSV (nowe Frost: '+fr+', nowe okienka
 render();return msg}
 document.getElementById('xc').onchange=async e=>{const f=e.target.files[0];if(!f)return;let m;try{m=await enrichCsv(f)}catch(x){m='Nie udało się: '+x.message}document.getElementById('xci').textContent=m;info(m);e.target.value=''};
 function info(t){document.getElementById('info').textContent=t}
-function showHist(extra){const ids=Object.keys(store.src).sort((a,b)=>store.src[b].t-store.src[a].t),n=Object.keys(hist).length;
+function showHist(extra){try{showCor()}catch(_){}const ids=Object.keys(store.src).sort((a,b)=>store.src[b].t-store.src[a].t),n=Object.keys(hist).length;
 const ls=ids.slice(0,6).map(i=>i+(store.src[i].w>=0?' ('+DN[store.src[i].w].slice(0,3)+')':' (?)')).join(' · ');
 document.getElementById('hi').textContent=(ids.length?`Zapamiętane dni: ${ids.length} · klientów: ${n}. ${ls}${ids.length>6?' …':''}. `:'Brak historii. ')+(extra||'')}
 function rebuild(){hist={};for(const id in store.src){const s=store.src[id];for(const[k,d,f,p]of s.r){const e=hist[k]||(hist[k]={w:{},a:{},r:[0,0],p:0});e.a[d]=(e.a[d]||0)+1;if(s.w>=0){const w=e.w[s.w]=e.w[s.w]||{};w[d]=(w[d]||0)+1}e.r[0]+=f;e.r[1]++;if(p)e.p=p}}}
@@ -822,15 +823,16 @@ function toggleExc(it){const k=ekey(it);store.exc=store.exc||{};if(store.exc[k])
 for(const d in store.days){const day=store.days[d];if(day.c)delete day.c[k];if(day.h)for(const n in day.h)day.h[n]=day.h[n].filter(x=>'h|'+norm(x.l)!==k)}
 for(const id in store.src){const o=store.src[id];o.r=(o.r||[]).filter(x=>x[0]!==k);o.h=(o.h||[]).filter(x=>'h|'+norm(x[1])!==k)}
 try{rebuild()}catch(e){}}persist();render()}
-function applySaved(){const day=store.days[wd]||{c:{},h:{}};const keep=[];let nh=0,nd=0,np=0;
-pool.forEach(it=>{if(isExc(it)){keep.push(it);return}const k=key(it),r=day.c[k];let d=null,o=.5;
-if(r&&lists[r.d]&&!isOff(r.d)){d=r.d;o=r.f!=null?r.f:.5;nd++}
+function applySaved(){const day=store.days[wd]||{c:{},h:{}};const keep=[];let nh=0,nd=0,np=0,nc=0;
+pool.forEach(it=>{if(isExc(it)){keep.push(it);return}const k=key(it),r=day.c[k];let d=null,o=.5;const cr=corToday(it)?null:corOf(it);
+if(cr){d=cr.d;const e=hist[k];o=e&&e.r[1]?e.r[0]/e.r[1]:.5;it.auto='h';nc++}
+else if(r&&lists[r.d]&&!isOff(r.d)){d=r.d;o=r.f!=null?r.f:.5;nd++}
 else if(r&&isOff(r.d)){}
 else{const e=hist[k];if(e){d=pick(e.w[wd]||{})||pick(e.a);if(d){o=e.r[1]?e.r[0]/e.r[1]:.5;it.auto='h';nh++}}}
 if(d){it.o=o;lists[d].push(it)}else keep.push(it)});
 pool=keep;
 drivers.forEach(n=>{try{lists[n]=orderItems(lists[n],n)}catch(e){lists[n].sort((a,b)=>(a.o??.5)-(b.o??.5))}});
-return{nd,nh,np}}
+return{nd,nh,np,nc}}
 function hOrderData(keys,n){const ks=new Set(keys),W=new Map(),kn=new Set(),b=baseOf(n),now=Date.now();
 const add=(a,c,w)=>{let m=W.get(a);if(!m){m=new Map();W.set(a,m)}m.set(c,(m.get(c)||0)+w)};
 for(const id in store.src){const s=store.src[id];if(!s||!s.r)continue;let age=1;const m=/^(\d{2})(\d{2})(\d{2})/.exec(id);if(m){const t=Date.UTC(2000+ +m[1],+m[2]-1,+m[3]),dd=(now-t)/864e5;if(dd>=0)age=Math.pow(.5,dd/90)}
@@ -900,7 +902,7 @@ const sv=(L,k)=>L.reduce((a,x)=>a+qv(x,k)+(k=='AntalPaller'&&!qv(x,'AntalPaller'
 const QK=['AntalPaller','AntalHalvPaller','AntalBure','AntalKvtPaller','AntalColli','BruttoKg.'];
 function daySums(L0){const sm={},nh=!!SET().nh;for(const n in L0){const L=(L0[n]||[]).filter(x=>!(nh&&x.helper));if(!L.length)continue;const v=[L.length,...QK.map(k=>sv(L,k))],k=xName(n);sm[k]=sm[k]?sm[k].map((y,i)=>y+v[i]):v}for(const n in sm)sm[n]=sm[n].map((x,i)=>i==6?Math.round(x*10)/10:x);return sm}
 function recordDay(){if(!loaded)return;const sm=daySums(Object.fromEntries(drivers.map(n=>[n,lists[n]]))); if(!Object.keys(sm).length)return;setWeekDay(titleTs(),sm,true)}
-function learnCurrent(){if(!loaded)return;recordDay();snap();const r=[],hh=[];
+function learnCurrent(){if(!loaded)return;recordDay();snap();try{recCor()}catch(e){console.error(e)}const r=[],hh=[];
 drivers.forEach(n=>{const L=lists[n].filter(x=>!x.helper&&!isExc(x)&&!x.once&&!x.offk),m=L.length;L.forEach((it,j)=>r.push([key(it),n,fr(j,m),+g(it,'Postnr.')||0]));
 let last=null;lists[n].forEach(it=>{if(it.helper){if(!isExc(it)&&!it.once)hh.push([n,it.label,it.pal||'',last,it.ad||null,it.frost?1:0,it.q||null])}else last=key(it)})});
 if(!r.length)return;store.src[sid(title)]={w:wd,t:dateT(),r,h:hh,i:Date.now()};prune();rebuild();syncDay(wd);persist();showHist()}
@@ -952,8 +954,8 @@ const rows=parseCSV(txt);if(rows.length<2){info('Pusty lub nieczytelny plik.');r
 H=rows[0].map(x=>x.trim());title=file.name.replace(/\.csv$/i,'');
 pool=rows.slice(1).map(r=>{const d={};H.forEach((k,i)=>{let v=(r[i]??'').trim();if(NUM.has(k)&&v!==''){const n=Number(v.replace(',','.'));if(!isNaN(n))v=n}d[k]=v});return{id:++uid,d}});
 const nraw=pool.length;pool=mergeDup(pool);const nmerged=nraw-pool.length;addCust(pool.map(it=>[key(it),{n:g(it,'Leveringsnavn'),a:g(it,'Leveringsadresse'),z:g(it,'Postnr.'),c:g(it,'By'),f:hasFrost(it)?1:0,k:String(g(it,'Kundenummer')).trim()}]));
-drivers.forEach(n=>lists[n]=[]);removed=[];{const ex=(store.excl||{})[sid(title)]||[];if(ex.length){removed=pool.filter(x=>ex.includes(key(x)));pool=pool.filter(x=>!ex.includes(key(x)))}}wd=dayOf();const n0=pool.length;resync(wd);const{nd,nh,np}=applySaved();loaded=true;
-info(`Wczytano ${n0} przesyłek · ${DN[wd]}`+(store.days[wd]&&store.days[wd].from?` · układ z pliku: ${store.days[wd].from}`:'')+(nd?` · wg układu: ${nd}`:'')+(nh?` · z historii („auto”): ${nh}`:'')+(np?` · wg kodu pocztowego: ${np}`:'')+(pool.length?` · bez przypisania: ${pool.length}`:'')+(removed.length?` · usunięte: ${removed.length}`:'')+(nmerged?` · scalone duplikaty: ${nmerged}`:''));
+drivers.forEach(n=>lists[n]=[]);removed=[];{const ex=(store.excl||{})[sid(title)]||[];if(ex.length){removed=pool.filter(x=>ex.includes(key(x)));pool=pool.filter(x=>!ex.includes(key(x)))}}wd=dayOf();const n0=pool.length;resync(wd);const{nd,nh,np,nc}=applySaved();loaded=true;
+info(`Wczytano ${n0} przesyłek · ${DN[wd]}`+(store.days[wd]&&store.days[wd].from?` · układ z pliku: ${store.days[wd].from}`:'')+(nd?` · wg układu: ${nd}`:'')+(nh?` · z historii („auto”): ${nh}`:'')+(nc?` · 🧠 z Twoich poprawek: ${nc}`:'')+(np?` · wg kodu pocztowego: ${np}`:'')+(pool.length?` · bez przypisania: ${pool.length}`:'')+(removed.length?` · usunięte: ${removed.length}`:'')+(nmerged?` · scalone duplikaty: ${nmerged}`:''));
 document.getElementById('bar').hidden=false;render();if(!LIM&&!locked&&planMode==='smart'){const dayName=title;setTimeout(()=>{if(loaded&&title===dayName&&!locked&&!DRVMODE&&!LIM&&!document.querySelector('dialog[open]'))planCompare(true)},120)}};
 const find=id=>[...pool,...drivers.flatMap(n=>lists[n])].find(x=>x.id==id);
 function detach(it){pool=pool.filter(x=>x!==it);drivers.forEach(n=>lists[n]=lists[n].filter(x=>x!==it))}
@@ -976,8 +978,29 @@ if(fr&&!hasFrost(root))setFrost(root,true);root.cz=0;root.auto=false;toast('Scal
 function removeItem(it){detach(it);removed.push(it);store.excl=store.excl||{};const id=sid(title),ex=store.excl[id]=store.excl[id]||[];if(!ex.includes(key(it)))ex.push(key(it));render()}
 function restoreAll(){removed.forEach(it=>{it.auto=false;pool.push(it)});removed=[];if(store.excl)delete store.excl[sid(title)];render()}
 function lkBlock(it,to){const fr=drivers.find(n=>lists[n].includes(it));for(const n of [fr,to]){if(!n)continue;const o=lkOther(title,baseOf(n));if(o){toast('Trasę '+baseOf(n)+' zmienia teraz '+lkName(o)+' – poczekaj albo kliknij „Przejmij”.',5000);return true}}return false}
+// Learning from corrections: store.cor[customer][day id]={f:usual driver,o:actual driver,w:weekday,t:date}.
+// Two corrections in a row on the same weekday (or three in a row overall) change the suggestion.
+function corCalc(E,w,skip){const A=Object.keys(E||{}).filter(i=>i!==skip).map(i=>E[i]).filter(e=>e&&e.o).sort((a,b)=>b.t-a.t),W=A.filter(e=>e.w===w);
+const run=L=>{let c=0;for(const e of L){if(e.o!==L[0].o)break;c++}return c};
+if(W.length>1&&run(W)>1)return{d:W[0].o,c:run(W),f:W[0].f};
+if(A.length>2&&run(A)>2&&(!W.length||W[0].o===A[0].o))return{d:A[0].o,c:run(A),f:A[0].f};return null}
+function corOf(it){try{if(!it||it.helper||isExc(it))return null;const E=(store.cor||{})[key(it)];if(!E)return null;const c=corCalc(E,wd,sid(title));if(!c||!lists[c.d]||isOff(c.d))return null;const u=usualOf(it);return u&&u.best===c.d?null:c}catch(_){return null}}
+const corToday=it=>!!((store.cor||{})[key(it)]||{})[sid(title)];
+function recCor(){const id=sid(title),C=store.cor=store.cor||{},day=vacDay(),t=dateT(),drop=k=>{if(C[k]&&C[k][id]){delete C[k][id];if(!Object.keys(C[k]).length)delete C[k]}};
+pool.concat(removed).forEach(it=>{if(!it.helper)drop(key(it))});
+drivers.forEach(n=>lists[n].forEach(it=>{if(it.helper)return;const k=key(it),u=usualOf(it),b=baseOf(n);
+if(!u||isExc(it)||it.offk||(it.once&&it.onceM)||isOff(u.best)||(day&&vacOn(u.best,day))){drop(k);return}
+if(!C[k]&&!(it.onceA&&b!==u.best))return;
+const E=C[k]=C[k]||{};E[id]={f:u.best,o:b,w:wd,t};
+const ks=Object.keys(E).sort((x,y)=>E[y].t-E[x].t);ks.slice(10).forEach(x=>delete E[x])}));
+const lim=Date.now()-180*864e5;for(const k in C){for(const i in C[k])if((C[k][i].t||0)<lim)delete C[k][i];if(!Object.keys(C[k]).length||Object.values(C[k]).every(e=>e.o===e.f))delete C[k]}
+if(!Object.keys(C).length)delete store.cor}
+function showCor(){const B=document.getElementById('corw');if(!B)return;const C=store.cor||{},L=[];let wait=0;
+for(const k in C){const E=C[k],by={};for(const w of new Set(Object.values(E).map(e=>e.w))){const c=corCalc(E,w);if(c&&c.d!==c.f)(by[c.d]=by[c.d]||{c,w:[]}).w.push(w)}const V=Object.values(by);if(V.length)L.push([k,V]);else wait++}
+B.textContent='';B.append(h('b',{},'🧠 Nauczone z Twoich poprawek: '+L.length),h('div',{class:'mu'},'Gdy dwa razy z rzędu w ten sam dzień tygodnia (albo trzy razy z rzędu w dowolne dni) przeniesiesz klienta do tego samego kierowcy, program sam zaproponuje go następnym razem.'+(wait?' Po pierwszych poprawkach, czeka na kolejną: '+wait+'.':'')));
+L.forEach(([k,V])=>{const c=(store.cust||{})[k];B.append(h('div',{class:'row',style:'gap:8px;align-items:center;margin-top:6px'},h('span',{style:'flex:1;min-width:0'},((c&&c.n)||k.split('|')[0])+' → '+V.map(v=>v.c.d+' ('+v.w.filter(w=>w>=0).map(w=>DN[w].slice(0,3)).join(', ')+', '+v.c.c+'×; wcześniej '+v.c.f+')').join('; ')),h('button',{class:'s',onclick:()=>{delete store.cor[k];if(!Object.keys(store.cor).length)delete store.cor;persist();showCor();if(loaded)render()}},'Zapomnij')))})}
 function usualOf(it){if(it.helper||isExc(it))return null;const e=hist[key(it)];if(!e)return null;const W=e.w&&e.w[wd]&&Object.keys(e.w[wd]).length?e.w[wd]:e.a||{};const c={};let T=0;for(const d in W){const b=baseOf(d);c[b]=(c[b]||0)+W[d];T+=W[d]}if(T<2)return null;let best=null,bv=0;for(const b in c)if(c[b]>bv){bv=c[b];best=b}return{best,c,T}}
-function autoOnce(it,to){try{if(!it||it.helper||it.onceM)return;if(!to){if(it.onceA){it.once=false;delete it.onceA}return}const u=usualOf(it);if(!u)return;const b=baseOf(to),cb=u.c[b]||0;if(u.best!==b&&cb/u.T<0.2){if(!it.once){it.once=true;it.onceA=1;toast('Tylko dziś – '+g(it,'Leveringsnavn')+' zwykle jeździ '+u.best+'. Historia się nie zmieni.',5000)}}else if(it.onceA){it.once=false;delete it.onceA}}catch(_){}}
+function autoOnce(it,to){try{if(!it||it.helper||it.onceM)return;if(!to){if(it.onceA){it.once=false;delete it.onceA}return}const u=usualOf(it);if(!u)return;const b=baseOf(to),cb=u.c[b]||0,cr=corOf(it);if(u.best!==b&&cb/u.T<0.2&&!(cr&&cr.d===b)){if(!it.once){it.once=true;it.onceA=1;toast('Tylko dziś – '+g(it,'Leveringsnavn')+' zwykle jeździ '+u.best+'. Historia się nie zmieni.',5000)}}else if(it.onceA){it.once=false;delete it.onceA}}catch(_){}}
 function move(it,to,at){if(lkBlock(it,to)){it.mvTo=null;render();return}it.auto=false;detach(it);if(to){const L=lists[to];const i=at==null?L.length:Math.max(0,Math.min(at,L.length));L.splice(i,0,it)}else pool.push(it);autoOnce(it,to);it.mvTo=null;render()}
 function place(it,t){if(it.helper&&!t.z)return render();if(lkBlock(it,t.z)){render();return}it.auto=false;it.mvTo=null;const ref=t.ref?find(t.ref):null;detach(it);const L=t.z?lists[t.z]:pool;
 let i=ref?L.indexOf(ref)+(t.after?1:0):L.length;if(i<0)i=L.length;L.splice(i,0,it);autoOnce(it,t.z||null);render()}
@@ -1003,7 +1026,7 @@ else{let bd2=1e9;for(const c of cs){const r=c.getBoundingClientRect();const d=cy
 drag.tgt={z:bz.dataset.z,ref:+T.dataset.id,after};hl(T.dataset.id+(after?'a':'b'),T,['swap',after?'ins-after':'ins-before'])}
 function end(){if(!drag)return;clearInterval(drag.tm);drag.gh.remove();clr();const{it,tgt}=drag;drag=null;if(tgt)place(it,tgt);else render()}
 function sug(it){const s=sug0(it);return s&&loaded&&title&&lkOther(title,baseOf(s))?null:s}
-function sug0(it){const he=hist[key(it)];if(he&&!isExc(it)){const hd=pick(he.w[wd]||{})||pick(he.a);if(hd)return hd}const p=Number(g(it,'Postnr.'));if(!p)return null;let best=null,bd=1e9;
+function sug0(it){const cr=corOf(it);if(cr)return cr.d;const he=hist[key(it)];if(he&&!isExc(it)){const hd=pick(he.w[wd]||{})||pick(he.a);if(hd)return hd}const p=Number(g(it,'Postnr.'));if(!p)return null;let best=null,bd=1e9;
 const chk=(q,d)=>{if(q&&d&&lists[d]&&!isOff(d)){const x=Math.abs(p-q);if(x<bd){bd=x;best=d}}};
 for(const n of drivers)for(const o of lists[n])if(!o.helper)chk(Number(g(o,'Postnr.')),n);
 for(const k in hist){const e=hist[k];if(e.p)chk(e.p,pick(e.w[wd]||{})||pick(e.a))}return best}
@@ -1036,7 +1059,7 @@ function suggest(q){q=norm(q);if(q.length<2)return[];const ws=q.split(' ');const
 allCust().forEach(c=>{const nn=norm(c.n),t=nn+' '+norm(c.sub);if(ws.every(w=>t.includes(w)))sc.push([nn.startsWith(q)?0:nn.includes(q)?1:2,c])});
 sc.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n));return sc.slice(0,12).map(x=>x[1])}
 function sortPost(n){const L=lists[n];const idx=L.map((x,i)=>x.helper?-1:i).filter(i=>i>=0);const s=idx.map(i=>L[i]).sort((a,b)=>(Number(g(a,'Postnr.'))||0)-(Number(g(b,'Postnr.'))||0));idx.forEach((i,k)=>L[i]=s[k]);L.forEach(x=>x.auto=false);render()}
-function badges(it){const o=g(it,'Leveringsbemærkning3').toString();const b=[];{const ps=phOf(title,hk(it));if(ps.length)b.push(h('span',{class:'b a',style:'cursor:pointer',onclick:ev=>{ev.stopPropagation();phView(ps,true)}},'📷 '+ps.length))}{const t=doneOf(it);if(t)b.push(h('span',{class:'b a'},'✓ dostarczono '+hmT(t)))}
+function badges(it){const o=g(it,'Leveringsbemærkning3').toString();const b=[];if(!LIM&&!DRVMODE){const c=corOf(it);if(c&&(lists[c.d]||[]).includes(it))b.push(h('span',{class:'b a',title:'Wcześniej '+c.f+'. Przeniesiony '+c.c+'× z rzędu do '+c.d+'.'},'🧠 z poprawek'))}{const ps=phOf(title,hk(it));if(ps.length)b.push(h('span',{class:'b a',style:'cursor:pointer',onclick:ev=>{ev.stopPropagation();phView(ps,true)}},'📷 '+ps.length))}{const t=doneOf(it);if(t)b.push(h('span',{class:'b a'},'✓ dostarczono '+hmT(t)))}
 if(it.merged)b.push(h('span',{class:'b a'},'×'+it.merged+' scalone'));if(it.cz)b.push(h('span',{class:'b a'},'część'));
 if(it.auto)b.push(h('span',{class:'b a'},it.auto==='p'?'wg kodu':'auto'));
 if(+g(it,'AntalPaller'))b.push(h('span',{class:'b'},'P '+g(it,'AntalPaller')));
@@ -1668,7 +1691,8 @@ function planTrial(smart,whole=false,only=null){
  const coord=new Map(),pos=x=>{if(!coord.has(x))coord.set(x,planPos(x));return coord.get(x)};
  const schedule=n=>planMeasure(n);
  const scoreHistory=(x,n)=>{
-  const e=hist[key(x)],d=baseOf(n);
+  const e=hist[key(x)],d=baseOf(n),cr=corOf(x);
+  if(cr)return cr.d===d?[.95,.95]:[.05,.05];
   return [planShare(e?.a,d),planShare(e?.w?.[wd],d)]
  };
  const urgency=x=>tmin(dueOf(x))??tmin(g(x,'SlutTidspkt.'))??1500;
@@ -1732,7 +1756,7 @@ function planTrial(smart,whole=false,only=null){
     const win=options.find(o=>!close||o.distance==null||o.distance<=35||(o.delta<close.delta+20&&o.extra<close.extra+25));
     if(!win){notes.set(x,why.size?'Ograniczenia: '+[...why].join(', '):'Brak dostępnej trasy');continue}
     const remote=win.distance!=null&&win.distance>35&&(win.delta>30||win.extra>30);
-    const support=!!votes?.[baseOf(win.n)]||prior.get(x)===win.n;
+    const support=!!votes?.[baseOf(win.n)]||corOf(x)?.d===baseOf(win.n)||prior.get(x)===win.n;
     if((remote&&(!support||win.distance>40))||(win.distance!=null&&win.distance>55&&win.delta>65)||
        (!support&&options.length>1&&win.score-options[1].score<2&&win.distance!=null&&win.distance>25)){
       notes.set(x,remote?'Duży objazd · sprawdź ręcznie':'Niepewne dopasowanie');continue
