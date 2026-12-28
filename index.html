@@ -122,7 +122,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.7-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.8-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -327,7 +327,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.7-fb';
+const APPV='v10.8-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -652,19 +652,22 @@ function utm32(E,N){const a=6378137,f=1/298.257222101,k0=.9996,e2=f*(2-f),ep=e2/
 const p=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu),S=Math.sin(p),C=Math.cos(p),T=Math.tan(p)**2,c=ep*C*C,n=a/Math.sqrt(1-e2*S*S),R=a*(1-e2)/(1-e2*S*S)**1.5,D=(E-5e5)/(n*k0);
 const la=p-(n*Math.tan(p)/R)*(D*D/2-(5+3*T+10*c-4*c*c-9*ep)*D**4/24+(61+90*T+298*c+45*T*T-252*ep-3*c*c)*D**6/720),lo=(D-(1+2*T+c)*D**3/6+(5-2*c+28*T-3*c*c+8*ep+24*T*T)*D**5/120)/C;
 return[la*180/Math.PI,9+lo*180/Math.PI].map(v=>Math.round(v*1e5)/1e5)}
-function geoParse(a){const m=/^(.*?\S)\s+(\d{1,3})\s?([A-Za-zÆØÅæøå])?(?=$|[\s,.])/.exec(String(a).replace(/\s+/g,' ').trim());return m?{st:m[1].replace(/,$/,''),no:m[2],le:(m[3]||'').toUpperCase()}:null}
+function geoParse(a){const m=/^(.*?\S)\s+(\d{1,3})\s?([A-Za-zÆØÅæøå])?(?:\s?[-–\/]\s?(\d{1,3})\s?[A-Za-zÆØÅæøå]?)?(?=$|[\s,.(])/.exec(String(a).replace(/\s+/g,' ').trim());return m?{st:m[1].replace(/,$/,''),no:m[2],le:(m[3]||'').toUpperCase(),to:+(m[4]||m[2])}:null}
 async function geoGet(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12e3);try{const x=await fetch(GEO_URL+u+(u.includes('?')?'&':'?')+GEO_TOK,{signal:c.signal});if(x.status===404||x.status===400)return null;if(!x.ok)throw new Error('HTTP '+x.status);return await x.json()}finally{clearTimeout(t)}}
 async function geoFind(a,z){const q=geoParse(a);if(!q)return null;
-const find=async le=>{const j=await geoGet('soeg?tekst='+encodeURIComponent(q.st+' '+q.no+le+', '+z)),F=((j&&j.fund)||[]).filter(f=>f.type==='husnummer'&&f.id&&String(f.titel).includes(', '+z+' '));
-return F.find(f=>String(f.husnummer).toUpperCase()===q.no+q.le)||F.find(f=>String(f.husnummer).replace(/\D/g,'')===q.no)};
-const f=await find(q.le)||(q.le?await find(''):null);if(!f)return null;
+const list=async t=>{const j=await geoGet('soeg?tekst='+encodeURIComponent(t+', '+z));return((j&&j.fund)||[]).filter(f=>f.type==='husnummer'&&f.id&&String(f.titel).includes(', '+z+' '))},num=f=>parseInt(f.husnummer,10),no=+q.no;
+const same=F=>F.find(f=>String(f.husnummer).toUpperCase()===q.no+q.le)||F.find(f=>num(f)===no);
+let f=same(await list(q.st+' '+q.no+q.le));if(!f&&q.le)f=same(await list(q.st+' '+q.no));
+// The number may exist only with a letter (12A) or inside a range (126-130): take the closest house on the same street.
+if(!f){const off=n=>n>=no&&n<=q.to?0:Math.min(Math.abs(n-no),Math.abs(n-q.to)),F=(await list(q.st)).filter(x=>num(x)>0&&off(num(x))<=12),cost=x=>off(num(x))*4+((num(x)-no)%2?6:0);F.sort((x,y)=>cost(x)-cost(y));f=F[0]}
+if(!f)return null;
 const d=await geoGet(encodeURIComponent(f.id)),k=(((d||{}).husnummer||{}).adgangspunkt||{}).koordinater;if(!k)return null;
 const x=+k.x,y=+k.y;if(!(x>4e5&&x<1e6&&y>6e6&&y<6.5e6))return null;const g2=utm32(x,y),pc=pcPos(z);return pc&&km(g2,pc)>30?null:g2}
 let geoT=0,geoBusy=false,geoWait=0,geoLeft=0,geoHook=null,geoErr=false;
 async function geoRun(){if(geoBusy||!loaded||DRVMODE||LIM||navigator.onLine===false||Date.now()<geoWait)return;
-const G=store.geo||{},Q=new Map();[...drivers.flatMap(n=>lists[n]),...pool].forEach(it=>{if(hasExact(it))return;const k=geoKey(it),q=k&&G[k];if(k&&(!q||(!q[0]&&Date.now()-(q[2]||0)>14*864e5)))Q.set(k,adOf(it))});
+const G=store.geo||{},Q=new Map();[...drivers.flatMap(n=>lists[n]),...pool].forEach(it=>{if(hasExact(it))return;const k=geoKey(it),q=k&&G[k];if(k&&(!q||(!q[0]&&(q[3]!==2||Date.now()-(q[2]||0)>14*864e5))))Q.set(k,adOf(it))});
 if(!Q.size)return;geoBusy=true;geoErr=false;const W=[...Q],out={};let bad=0,ok=0;geoLeft=W.length;if(geoHook)geoHook();
-const work=async()=>{while(W.length&&bad<3){const[k,[a,z]]=W.shift();try{const p=await geoFind(a,String(z).replace(/\D/g,''));out[k]=p?[p[0],p[1]]:[0,0,Date.now()];if(p)ok++}catch(_){bad++}geoLeft=W.length;if(geoHook)geoHook()}};
+const work=async()=>{while(W.length&&bad<3){const[k,[a,z]]=W.shift();try{const p=await geoFind(a,String(z).replace(/\D/g,''));out[k]=p?[p[0],p[1]]:[0,0,Date.now(),2];if(p)ok++}catch(_){bad++}geoLeft=W.length;if(geoHook)geoHook()}};
 try{await Promise.all([work(),work(),work()])}finally{geoBusy=false;geoLeft=0}
 if(bad){geoWait=Date.now()+10*60e3;geoErr=true}
 if(Object.keys(out).length){store.geo=Object.assign({},store.geo,out);persist()}
