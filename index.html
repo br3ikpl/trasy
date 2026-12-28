@@ -122,7 +122,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.5-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.6-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -327,7 +327,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.5-fb';
+const APPV='v10.6-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -638,7 +638,39 @@ const PCT={1000:[55.676,12.569],1500:[55.667,12.55],1800:[55.678,12.533],1879:[5
 const PCK=Object.keys(PCT).map(Number).sort((a,b)=>a-b),WH=[55.7385,12.390];
 function pcPos(z){const n=parseInt(String(z).replace(/\D/g,''),10);if(!n)return null;if(PCT[n])return PCT[n];if(n>=1000&&n<1500)return[55.680,12.578];if(n>=1500&&n<1800)return[55.670,12.555];if(n>=1800&&n<2000)return[55.678,12.533];let b=null,bd=1e9;PCK.forEach(k=>{const d=Math.abs(k-n);if(d<bd){bd=d;b=k}});return bd<=60?PCT[b]:null}
 function gpsOf(it){const nv=it.helper?it.label:g(it,'Leveringsnavn'),ad=it.helper?((it.ad||{}).a||''):g(it,'Leveringsadresse');const c=(store.cust||{})[norm(nv)+'|'+norm(ad)];return c&&c.g&&c.g.length==2?c.g:null}
-function coordOf(it){{const d=gdOf(it);if(d)return d}if(SET().gps){const q=gpsOf(it);if(q)return q}if(!it.helper){let x=+g(it,'X-koordinat'),y=+g(it,'Y-koordinat');if(x&&y){if(y>54&&y<58&&x>7&&x<16)return[y,x];if(x>54&&x<58&&y>7&&y<16)return[x,y]}}return pcPos(it.helper?(it.ad&&it.ad.z):g(it,'Postnr.'))}
+// Exact address positions from the Danish address register (Adressevælgeren, Klimadatastyrelsen).
+// store.geo["address|postcode"]=[lat,lng], or [0,0,time] when not found. Only the address is sent.
+const GEO_URL='https://adressevaelger.dk/husnumre/',GEO_TOK='token=adressevaelger123',GEO_FROM=new Date(2026,11,29).getTime();
+const adOf=it=>it.helper?[(it.ad||{}).a,(it.ad||{}).z]:[g(it,'Leveringsadresse'),g(it,'Postnr.')];
+function geoKey(it){const[a,z]=adOf(it),n=String(z||'').replace(/\D/g,'');return a&&n.length===4?norm(a)+'|'+n:null}
+function geoAd(it){const k=it&&geoKey(it),q=k&&(store.geo||{})[k];return q&&q[0]?[q[0],q[1]]:null}
+// Days already planned before this feature keep their times; the map always shows the exact address.
+function geoPlan(it){try{return loaded&&titleTs()>=GEO_FROM?geoAd(it):null}catch(_){return null}}
+function hasExact(it){return !!(it.ad&&it.ad.g||gdOf(it)||(SET().gps&&gpsOf(it))||(!it.helper&&[+g(it,'X-koordinat'),+g(it,'Y-koordinat')].some(t=>t>54&&t<58)))}
+function mapPos(it){return it.ad&&it.ad.g||(hasExact(it)?coordOf(it):geoAd(it)||coordOf(it))}
+function utm32(E,N){const a=6378137,f=1/298.257222101,k0=.9996,e2=f*(2-f),ep=e2/(1-e2),M=N/k0,mu=M/(a*(1-e2/4-3*e2*e2/64-5*e2**3/256)),e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+const p=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu),S=Math.sin(p),C=Math.cos(p),T=Math.tan(p)**2,c=ep*C*C,n=a/Math.sqrt(1-e2*S*S),R=a*(1-e2)/(1-e2*S*S)**1.5,D=(E-5e5)/(n*k0);
+const la=p-(n*Math.tan(p)/R)*(D*D/2-(5+3*T+10*c-4*c*c-9*ep)*D**4/24+(61+90*T+298*c+45*T*T-252*ep-3*c*c)*D**6/720),lo=(D-(1+2*T+c)*D**3/6+(5-2*c+28*T-3*c*c+8*ep+24*T*T)*D**5/120)/C;
+return[la*180/Math.PI,9+lo*180/Math.PI].map(v=>Math.round(v*1e5)/1e5)}
+function geoParse(a){const m=/^(.*?\S)\s+(\d{1,3})\s?([A-Za-zÆØÅæøå])?(?=$|[\s,.])/.exec(String(a).replace(/\s+/g,' ').trim());return m?{st:m[1].replace(/,$/,''),no:m[2],le:(m[3]||'').toUpperCase()}:null}
+async function geoGet(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12e3);try{const x=await fetch(GEO_URL+u+(u.includes('?')?'&':'?')+GEO_TOK,{signal:c.signal});if(x.status===404||x.status===400)return null;if(!x.ok)throw new Error('HTTP '+x.status);return await x.json()}finally{clearTimeout(t)}}
+async function geoFind(a,z){const q=geoParse(a);if(!q)return null;
+const find=async le=>{const j=await geoGet('soeg?tekst='+encodeURIComponent(q.st+' '+q.no+le+', '+z)),F=((j&&j.fund)||[]).filter(f=>f.type==='husnummer'&&f.id&&String(f.titel).includes(', '+z+' '));
+return F.find(f=>String(f.husnummer).toUpperCase()===q.no+q.le)||F.find(f=>String(f.husnummer).replace(/\D/g,'')===q.no)};
+const f=await find(q.le)||(q.le?await find(''):null);if(!f)return null;
+const d=await geoGet(encodeURIComponent(f.id)),k=(((d||{}).husnummer||{}).adgangspunkt||{}).koordinater;if(!k)return null;
+const x=+k.x,y=+k.y;if(!(x>4e5&&x<1e6&&y>6e6&&y<6.5e6))return null;const g2=utm32(x,y),pc=pcPos(z);return pc&&km(g2,pc)>30?null:g2}
+let geoT=0,geoBusy=false,geoWait=0,geoLeft=0,geoHook=null,geoErr=false;
+async function geoRun(){if(geoBusy||!loaded||DRVMODE||LIM||navigator.onLine===false||Date.now()<geoWait)return;
+const G=store.geo||{},Q=new Map();[...drivers.flatMap(n=>lists[n]),...pool].forEach(it=>{if(hasExact(it))return;const k=geoKey(it),q=k&&G[k];if(k&&(!q||(!q[0]&&Date.now()-(q[2]||0)>14*864e5)))Q.set(k,adOf(it))});
+if(!Q.size)return;geoBusy=true;geoErr=false;const W=[...Q],out={};let bad=0,ok=0;geoLeft=W.length;if(geoHook)geoHook();
+const work=async()=>{while(W.length&&bad<3){const[k,[a,z]]=W.shift();try{const p=await geoFind(a,String(z).replace(/\D/g,''));out[k]=p?[p[0],p[1]]:[0,0,Date.now()];if(p)ok++}catch(_){bad++}geoLeft=W.length;if(geoHook)geoHook()}};
+try{await Promise.all([work(),work(),work()])}finally{geoBusy=false;geoLeft=0}
+if(bad){geoWait=Date.now()+10*60e3;geoErr=true}
+if(Object.keys(out).length){store.geo=Object.assign({},store.geo,out);persist()}
+if(ok&&loaded&&!liveBusy()&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))&&!document.querySelector('dialog[open]:not(#rm)'))render();
+if(geoHook)geoHook(true)}
+function coordOf(it){{const d=gdOf(it);if(d)return d}if(SET().gps){const q=gpsOf(it);if(q)return q}if(!it.helper){let x=+g(it,'X-koordinat'),y=+g(it,'Y-koordinat');if(x&&y){if(y>54&&y<58&&x>7&&x<16)return[y,x];if(x>54&&x<58&&y>7&&y<16)return[x,y]}}{const q=geoPlan(it);if(q)return q}return pcPos(it.helper?(it.ad&&it.ad.z):g(it,'Postnr.'))}
 const CPH=[55.676,12.568],DSFROM=20261218;
 function tfB(a,b,t){const la=(a[0]+b[0])/2,lo=(a[1]+b[1])/2,c=Math.hypot((la-CPH[0])*111,(lo-CPH[1])*62.6)<6,tm=((t%1440)+1440)%1440,r=(tm>=390&&tm<540)||(tm>=900&&tm<1050);return(c?'c':'s')+(r?'r':'n')}
 function tfMul(a,b,t,tf){if(!tf||t==null||!a||!b)return 1;const v=+tf[tfB(a,b,t)];return v>0?v:1}
@@ -844,7 +876,7 @@ const hFo=x=>{if(x.it.o!=null)return x.it.o;const e=x.k&&hist[x.k];return e&&e.r
 function mkP(W){return(a,c)=>{if(!a.k||!c.k||a.k===c.k){const fa=hFo(a),fc=hFo(c);return fa<fc?.75:fa>fc?.25:.5}const x=(W.get(a.k)||new Map()).get(c.k)||0,y=(W.get(c.k)||new Map()).get(a.k)||0,fa=hFo(a),fc=hFo(c),pr=fa<fc?1:fa>fc?0:.5;return(x+.6*pr)/(x+y+.6)}}
 const DEPG=[55.7316,12.3633];
 function gdOf(it){if(!it||it.helper)return null;const c=(store.cust||{})[norm(g(it,'Leveringsnavn'))+'|'+norm(g(it,'Leveringsadresse'))];return c&&c.gd&&c.gd.length==2?c.gd:null}
-function geoOf(x){if(x.it&&x.it.helper){const ad=x.it.ad;return ad&&ad.g?ad.g:null}{const d=gdOf(x.it);if(d)return d}const c=x.k&&store.cust&&store.cust[x.k];if(c&&c.g)return c.g;const la=+g(x.it,'Y-koordinat'),lo=+g(x.it,'X-koordinat');return la>50&&lo>5?[la,lo]:null}
+function geoOf(x){if(x.it&&x.it.helper){const ad=x.it.ad;return ad&&ad.g?ad.g:geoPlan(x.it)}{const d=gdOf(x.it);if(d)return d}const c=x.k&&store.cust&&store.cust[x.k];if(c&&c.g)return c.g;const la=+g(x.it,'Y-koordinat'),lo=+g(x.it,'X-koordinat');return la>50&&lo>5?[la,lo]:x.it?geoPlan(x.it):null}
 function km(a,c){const la=(a[0]+c[0])/2*Math.PI/180;return Math.hypot((a[0]-c[0])*111,(a[1]-c[1])*111*Math.cos(la))}
 function insBest(R,u,P){const gu=geoOf(u);let best=R.length,bv=-1e18;for(let p=0;p<=R.length;p++){let v=0;for(let j=0;j<R.length;j++)v+=j<p?P(R[j],u):P(u,R[j]);
 if(gu){const pv=p>0?geoOf(R[p-1]):DEPG,nx=p<R.length?geoOf(R[p]):null;let det=0;if(pv&&nx)det=km(pv,gu)+km(gu,nx)-km(pv,nx);else if(pv)det=km(pv,gu);v-=.2*det}if(v>bv+1e-9){bv=v;best=p}}return best}
@@ -946,7 +978,7 @@ for(const f of files){try{const wbk=XLSX.read(await f.arrayBuffer(),{type:'array
 prune();rebuild();ws.forEach(syncDay);persist();e.target.value='';
 showHist(`Wczytano ${ok} z ${files.length} plików.`+(bad.length?` Nie rozpoznano: ${bad.slice(0,3).join(', ')}${bad.length>3?'…':''}.`:'')+(unk.length?` Bez rozpoznanego dnia tygodnia (liczą się tylko ogólnie): ${unk.slice(0,3).join(', ')}${unk.length>3?'…':''}. Zacznij nazwę pliku od daty RRMMDD.`:'')+(ok?' Wczytaj plik CSV, aby zastosować historię.':''))};
 function askDlg(t,m,yes,fn){$('dlgt').textContent=t;$('dlgm').textContent=m;$('dlgy').textContent=yes;$('dlg').hidden=false;$('dlgn').onclick=()=>{$('dlg').hidden=true};$('dlgy').onclick=()=>{$('dlg').hidden=true;fn()}}
-document.getElementById('rs').onclick=()=>askDlg('Wyczyścić historię i pamięć?','Zniknie cała nauczona historia tras (kto jeździ do kogo i w jakiej kolejności), układy dni i podsumowania tygodni. Baza klientów i lista kierowców zostają. Tej operacji nie można cofnąć.','Tak, wyczyść',()=>{store={drivers:store.drivers,days:{},src:{},exc:store.exc||{},wk:store.wk||{},cust:store.cust||{},cdel:store.cdel||{},mail:store.mail||{}};hist={};persist();showHist('Pamięć wyczyszczona.')});
+document.getElementById('rs').onclick=()=>askDlg('Wyczyścić historię i pamięć?','Zniknie cała nauczona historia tras (kto jeździ do kogo i w jakiej kolejności), układy dni i podsumowania tygodni. Baza klientów i lista kierowców zostają. Tej operacji nie można cofnąć.','Tak, wyczyść',()=>{store={drivers:store.drivers,days:{},src:{},geo:store.geo||{},exc:store.exc||{},wk:store.wk||{},cust:store.cust||{},cdel:store.cdel||{},mail:store.mail||{}};hist={};persist();showHist('Pamięć wyczyszczona.')});
 document.getElementById('f').onchange=async e=>{const file=e.target.files[0];if(!file)return;
 await ready;const buf=await file.arrayBuffer();let txt;
 try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(_){txt=new TextDecoder('windows-1252').decode(buf)}
@@ -1047,7 +1079,7 @@ infoM='Dopasowano do dnia „'+best.id+'” (zgodność '+Math.round(best.sc*100
 render();toast(infoM)}
 function undoMatch(){if(!undoM)return;pool=undoM.pool;drivers.forEach(n=>{lists[n]=undoM.lists[n]||[]});undoM.meta.forEach(([x,o,a])=>{x.o=o;x.auto=a});undoM=null;infoM='Cofnięto dopasowanie.';render()}
 function swapRoute(a,b){if(!lists[a]||!lists[b]||a==b)return;const A=lists[a],B=lists[b];[...A,...B].forEach(x=>{x.auto=false});lists[a]=B;lists[b]=A;render()}
-function addCust(list){dbCache=null;store.cust=store.cust||{};list.forEach(([k,v])=>{if(!norm(v.n))return;if((store.cdel||{})[k])return;const e=store.cust[k];if(e&&e.m){if(!e.g&&v.g)e.g=v.g;return}if(e&&e.g&&!v.g)v.g=e.g;if(e&&e.k&&!v.k)v.k=e.k;store.cust[k]=v});const ks=Object.keys(store.cust);if(ks.length>20000)ks.slice(0,ks.length-20000).forEach(k=>{delete store.cust[k]})}
+function addCust(list){dbCache=null;store.cust=store.cust||{};list.forEach(([k,v])=>{if(!norm(v.n))return;if((store.cdel||{})[k])return;const e=store.cust[k];if(e&&e.m){if(!e.g&&v.g)e.g=v.g;return}if(e&&e.g&&!v.g)v.g=e.g;if(e&&e.k&&!v.k)v.k=e.k;if(e&&e.gd&&!v.gd){v.gd=e.gd;v.gdn=e.gdn;v.gdt=e.gdt}store.cust[k]=v});const ks=Object.keys(store.cust);if(ks.length>20000)ks.slice(0,ks.length-20000).forEach(k=>{delete store.cust[k]})}
 function allCust(){const dl=store.cdel||{};return allCust0().filter(c=>!dl[norm(c.n)+'|'+norm((c.ad||{}).a||'')])}
 function allCust0(){const m=new Map();Object.values(store.cust||{}).forEach(c=>m.set(norm(c.n)+'|'+norm(c.a),{n:c.n,fr:!!c.f,ad:{a:c.a||'',z:c.z||'',c:c.c||'',k:c.k||''},sub:[c.a,((c.z||'')+' '+(c.c||'')).trim()].filter(x=>String(x).trim()).join(', ')}));
 const cap=t=>String(t||'').replace(/(^|[\s\-\/(])(\S)/g,(a,b,c)=>b+c.toUpperCase());
@@ -1184,7 +1216,7 @@ try{['undo','sent'].forEach(k=>{const e=document.getElementById('ft_'+k);if(!e)r
 let edEl=null;document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&t.type==='text'&&t.closest&&t.closest('#app')){t._pv=t.value;edEl=t}},true);
 function flushEd(){const t=edEl;if(!t||t._pv===undefined||t.value===t._pv||typeof t.onchange!=='function')return false;t._pv=t.value;edEl=null;const f=t.onchange;t.onchange=null;try{f()}catch(_){}return true}
 const AF={};function autoFix(){if(!loaded||LIM)return;const id=sid(title);drivers.forEach(n=>{const L=lists[n];if(!L||!L.length)return;const fx=L.filter(x=>fixOf(x));if(!fx.length){delete AF[n];return}if(drvStartOf(n)!=null)return;const man=((store.st||{})[id]||{})[n];if(man&&!isAuto(n))return;const sig=id+'|'+L.map(x=>nkey(x)+(fixOf(x)?'@'+dueOf(x):'')).join(',')+'|'+JSON.stringify([SET().tv,SET().m,SET().pm]);if(AF[n]===sig)return;AF[n]=sig;setTimeout(()=>{try{autoStart(n)}catch(_){}},0)})}
-function render(){flushEd();try{autoFix()}catch(_){}const A=document.getElementById('app');A.textContent='';try{undoTrack()}catch(e){}save();try{liveTick()}catch(e){}try{edRender()}catch(e){}try{lkCheck()}catch(e){}try{drvAuto()}catch(e){}try{phPlanner()}catch(e){}try{autoLearn()}catch(e){}ETA={};drivers.forEach(n=>{if(lists[n].length)ETA[n]=etaMap(n)});{const xc=document.getElementById('xcc');if(xc)xc.hidden=!loaded;if(loaded&&!window.__fold){window.__fold=1;['csc','lastc'].forEach(i=>{const d=document.getElementById(i);if(d)d.open=false})}}
+function render(){flushEd();try{autoFix()}catch(_){}clearTimeout(geoT);geoT=setTimeout(()=>geoRun().catch(()=>{}),1500);const A=document.getElementById('app');A.textContent='';try{undoTrack()}catch(e){}save();try{liveTick()}catch(e){}try{edRender()}catch(e){}try{lkCheck()}catch(e){}try{drvAuto()}catch(e){}try{phPlanner()}catch(e){}try{autoLearn()}catch(e){}ETA={};drivers.forEach(n=>{if(lists[n].length)ETA[n]=etaMap(n)});{const xc=document.getElementById('xcc');if(xc)xc.hidden=!loaded;if(loaded&&!window.__fold){window.__fold=1;['csc','lastc'].forEach(i=>{const d=document.getElementById(i);if(d)d.open=false})}}
 if(!LIM){A.append(stepBar());if(loaded){A.append(h('button',{class:'p keep',onclick:routeMap,style:'margin:7px 0;min-height:44px'},'🗺️ Mapa tras'),h('button',{class:'p keep',style:'margin:7px 5px;min-height:44px',onclick:()=>planCompare(false)},'Porównaj trasy'),drvChips());const vl=vacLine();if(vl)A.append(vl)}}try{const vd=document.getElementById('vacc');if(vd&&(!vd.open||!vd.contains(document.activeElement)))renderVac()}catch(_){}
 A.append(h('div',{class:'tbar'},h('button',{class:'s p',onclick:matchSimilar},'Dopasuj do podobnego dnia'),undoM?h('button',{class:'s',onclick:undoMatch},'Cofnij dopasowanie'):null,LIM?null:h('button',{class:'s keep'+(dlk()?' p':''),onclick:toggleDLock,title:'Blokuje tylko kierowcom zmianę kolejności. Ty i inni planiści dalej możecie edytować.'},dlk()?'🚚 Odblokuj kierowcom':'🚚 Zablokuj kierowcom'),(()=>{const me=String((firebase.auth().currentUser||{}).email||'').toLowerCase(),M=(store.mail||{}).d||{};const mine=me&&Object.keys(M).some(b=>String(M[b]||'').trim().toLowerCase()===me);return mine?h('button',{class:'s keep',title:'Przełącza ten telefon na widok kierowcy z przyciskami Dostarczono, zdjęciami i nawigacją. Wrócisz przyciskiem „← Widok planisty”.',onclick:()=>{try{localStorage.setItem('trasy:asdrv','1')}catch(_){}location.reload()}},'🚚 Jadę – mój widok kierowcy'):null})(),LIM?null:h('button',{class:'s keep'+(dsw()?' p':''),onclick:toggleSwap,title:'Pozwala kierowcom przekazywać sobie dostawy przyciskiem ↪'},dsw()?'🔁 Wyłącz przekazywanie':'🔁 Pozwól przekazywać'),LIM?null:h('button',{class:'s keep',onclick:pvOpen,title:'Pokazuje aplikację tak, jak widzi ją wybrany kierowca'},'👁 Widok kierowcy'),h('button',{id:'fold',class:'s keep',onclick:foldAll},anyOpen()?'⊟ Zwiń trasy':'⊞ Rozwiń trasy'),FE.undo&&undoS.length?h('button',{class:'s',onclick:undoDo},'↶ Cofnij ('+undoS.length+')'):null,h('button',{id:'cmpb',class:'s keep'+(compact?' p':''),onclick:toggleCmp},compact?'👁 Pełny widok':'👁 Widok skrócony'),h('button',{id:'lock',class:'s keep'+(locked?' p':''),onclick:toggleLock},locked?'🔒 Odblokuj':'🔓 Zablokuj')),...(infoM?[h('div',{class:'mu'},infoM)]:[]));
 A.append(h('div',{class:'sec'},h('h2',{},`Nieprzypisane (${pool.length})`),pool.length?h('button',{class:'s',onclick:()=>{if(!LIM)return planCompare(false);[...pool].forEach(it=>{const s=isExc(it)?null:sug(it);if(s){it.auto=false;detach(it);insertNear(it,s)}});render()}},'Przypisz wg sugestii'):null,removed.length?h('button',{class:'s',onclick:restoreAll},`Przywróć usunięte (${removed.length})`):null));
@@ -1457,7 +1489,8 @@ function routeMap(){
  bar.append(h('strong',{class:'wide',style:'font-size:clamp(23px,6.8vw,31px);letter-spacing:-.05em'},'Mapa tras'),streets,findB,icon(btn('✕',close),'Zamknij','<path d="M6 6l12 12M6 18L18 6"/>'));
  root.append(bar,chips,stage,panel);document.body.append(root);root.showModal();document.body.style.overflow='hidden';
  const ro=new ResizeObserver(()=>draw());ro.observe(stage);
- root.onclose=()=>{ro.disconnect();clearInterval(timer);cancelAnimationFrame(frame);document.body.style.overflow=old;root.remove()};
+ geoHook=end=>{if(!root.open)return;if(end&&!selected.length&&!search&&!mode)refresh();else collect();draw()};setTimeout(geoRun,300);
+ root.onclose=()=>{geoHook=null;ro.disconnect();clearInterval(timer);cancelAnimationFrame(frame);document.body.style.overflow=old;root.remove()};
  const proj=([a,b])=>[(+b+180)/360,.5-Math.asinh(Math.tan(a*Math.PI/180))/(2*Math.PI)],W=()=>cv.clientWidth,Hh=()=>cv.clientHeight,scale=()=>256*2**z,
  screen=p=>[(p[0]-cx)*scale()+W()/2,(p[1]-cy)*scale()+Hh()/2],
  visible=()=>points.filter(p=>p.u&&(filter===null||p.n===filter||selected.includes(p.x)||target?.n===p.n));
@@ -1466,13 +1499,13 @@ function routeMap(){
  for(const n of all()){
  const E=n?etaMap(n):null;
  list(n).forEach((x,i)=>{
- const a=x.ad?.g||coordOf(x),ok=a&&+a[0]>50&&+a[0]<61&&+a[1]>2&&+a[1]<20,
- approx=ok&&!x.ad?.g&&!gdOf(x)&&!(SET().gps&&gpsOf(x))&&(x.helper||![+g(x,'X-koordinat'),+g(x,'Y-koordinat')].some(t=>t>54&&t<58));
+ const a=mapPos(x),ok=a&&+a[0]>50&&+a[0]<61&&+a[1]>2&&+a[1]<20,
+ approx=ok&&!hasExact(x)&&!geoAd(x);
  points.push({x,n,i,u:ok?proj(a):null,approx,e:E?.get(x),done:doneOf(x)})})}
  for(const p of points){
  if(!p.n||!p.u||p.approx||list(p.n).length<3)continue;
  const others=points.filter(k=>k!==p&&k.n===p.n&&k.u&&!k.approx);
- if(others.length>1)p.far=others.every(k=>km(k.x.ad?.g||coordOf(k.x),p.x.ad?.g||coordOf(p.x))>30)
+ if(others.length>1)p.far=others.every(k=>km(mapPos(k.x),mapPos(p.x))>30)
  }}
  function fit(){
  const P=visible().map(p=>p.u);if(!P.length)P.push(proj([55.64,12.32]),proj([55.9,12.5]));
@@ -1494,7 +1527,7 @@ function routeMap(){
  if(cache.size>120)for(const k of cache.keys()){cache.delete(k);if(cache.size<=90)break}
  }
  failed=errors>0;
- msg.textContent=!tiles?'Schemat · ≈ kod pocztowy':failed?'Brak tła · dotknij, by ponowić':!loadedTiles?'Wczytuję ulice…':'Kolejność dostaw · ≈ kod pocztowy';
+ msg.textContent=!tiles?'Schemat · ≈ kod pocztowy':failed?'Brak tła · dotknij, by ponowić':!loadedTiles?'Wczytuję ulice…':geoLeft?'Szukam dokładnych adresów… zostało '+geoLeft:geoErr?'Nie udało się pobrać adresów · ≈ kod pocztowy':'Kolejność dostaw · ≈ kod pocztowy';
  msg.onclick=()=>{if(failed){for(const [k,v] of cache)if(v.broken)cache.delete(k);draw()}};
  const V=visible(),line=(ps,c,dash=[])=>{C.beginPath();ps.forEach(p=>C.lineTo(...p));C.lineJoin='round';C.lineCap='round';C.lineWidth=6;C.strokeStyle='#071122aa';C.stroke();C.lineWidth=3.5;C.strokeStyle=c;C.setLineDash(dash);C.stroke();C.setLineDash([])};
  const circle=(a,b,r,c,edge)=>{C.beginPath();C.arc(a,b,r,0,Math.PI*2);C.fillStyle=c;C.fill();C.strokeStyle=edge;C.lineWidth=2;C.stroke()};
@@ -1716,7 +1749,7 @@ function planTrial(smart,whole=false,only=null){
    for(const x of candidates){
     const point=pos(x),votes=hist[key(x)]?.a,why=new Set(),options=[];
     if(!point){notes.set(x,'Brak lokalizacji');continue}
-    const exact=!!(gdOf(x)||(SET().gps&&gpsOf(x))||[+g(x,'X-koordinat'),+g(x,'Y-koordinat')].some(z=>z>54&&z<58));
+    const exact=hasExact(x)||!!geoPlan(x);
     if(!exact&&!Object.keys(votes||{}).length&&!prior.has(x)){notes.set(x,'Tylko kod pocztowy, brak historii');continue}
     const baseline=eligible.map(measure);
     const avg=baseline.reduce((t,m)=>t+m.end,0)/Math.max(1,baseline.length);
