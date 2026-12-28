@@ -142,7 +142,7 @@ button.p{color:var(--onac)}button.on{background:var(--soft);border-color:var(--s
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.31-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.32-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -376,7 +376,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.31-fb';
+const APPV='v10.32-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -767,9 +767,13 @@ function tfMul(a,b,t,tf){if(!tf||t==null||!a||!b)return 1;const v=+tf[tfB(a,b,t)
 const mday=ts=>{const z=new Date(ts);return z.getHours()*60+z.getMinutes()+z.getSeconds()/60};
 const dkey=ts=>{const z=new Date(ts);return z.getFullYear()+'-'+(z.getMonth()+1)+'-'+z.getDate()};
 // Hours of a customer: the ones typed in the customer base (tw) win over the file; an empty side comes from the file.
-const TWD=[['skolegade 19','2500','03:00','05:00'],['valby langgade 185','2500','09:00',''],['roholmsvej 11d','2620','','13:00'],['ørestads boulevard 49','2300','07:00','']];
+const TWD=[['finsensvej 54','2000','06:30',''],['skolegade 19','2500','03:00','05:00'],['valby langgade 185','2500','09:00',''],['roholmsvej 11d','2620','','13:00'],['ørestads boulevard 49','2300','07:00','']];
 const twDef=(a,z)=>{const n=norm(a),d=TWD.find(t=>n.startsWith(t[0])&&!/^\d/.test(n.slice(t[0].length))&&String(z).trim()===t[1]);return d?[d[2],d[3]]:null};
-const ownWin=it=>{if(!it||it.helper)return null;const c=custOf(it),w=c&&c.tw||twDef(g(it,'Leveringsadresse'),g(it,'Postnr.'));return w&&(w[0]||w[1])?w:null};
+// Big and small deliveries of one customer differ: up to m pallets it is an ordinary stop for the smaller truck, without the hours.
+const SMALL=[['finsensvej 54','2000',1.5]];
+const smallOf=it=>{if(!it||it.helper)return false;const n=norm(g(it,'Leveringsadresse')),d=SMALL.find(t=>n.startsWith(t[0])&&!/^\d/.test(n.slice(t[0].length))&&String(g(it,'Postnr.')).trim()===t[1]);return!!d&&palOf(it)<=d[2]};
+const smallTruck=L=>{let b='',m=1e9;for(const n of L){const k=baseOf(n),o=(SET().d||{})[k]||{},p=+o.p||0;if(p&&p<m&&!Object.values(o.z||{}).some(Boolean)){m=p;b=k}}return b};
+const ownWin=it=>{if(!it||it.helper||smallOf(it))return null;const c=custOf(it),w=c&&c.tw||twDef(g(it,'Leveringsadresse'),g(it,'Postnr.'));return w&&(w[0]||w[1])?w:null};
 const winS=it=>(ownWin(it)||[])[0]||g(it,'StartTidspkt.'),winE=it=>(ownWin(it)||[])[1]||g(it,'SlutTidspkt.');
 function custOf(it){if(!it||it.helper)return null;return(store.cust||{})[norm(g(it,'Leveringsnavn'))+'|'+norm(g(it,'Leveringsadresse'))]||null}
 const subDay=()=>{if(!loaded&&prepDay)return prepDay;try{const t=typeof title==='string'&&title?titleTs():null;const d=t?new Date(t):new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}catch(_){return''}};
@@ -1958,6 +1962,16 @@ function planOrder(n,R){
  return put(best[1].map(i=>free[i]))}
 // Opening hours are a cost, not a ban: pt = points when choosing a driver, mn = minutes one late stop is worth, tr = late stops accepted to save a second trip.
 let HRS={pt:12,mn:45,tr:1};
+// Customer who on this weekday goes with one driver (2+ times and at least two thirds): stays with him when he drives.
+let FIXD={n:4,w:2,s:.9,ws:.66,c:240};
+function fixedDrv(it){
+ if(!FIXD.c||!it||it.helper||corOf(it)||smallOf(it))return'';const e=hist[key(it)];if(!e)return'';
+ const top=c=>{const o={};let t=0,b='',m=0;for(const d in c||{}){const k=baseOf(d);o[k]=(o[k]||0)+c[d];t+=c[d]}for(const k in o)if(o[k]>m){m=o[k];b=k}return[b,m,t?m/t:0]};
+ const a=top(e.a),w=top((e.w||{})[wd]);return w[1]>=FIXD.w&&w[2]>=FIXD.ws?w[0]:''}
+// Fixed places take a stop from the others, unless on this weekday it always goes (2+ times) with another driver who drives today.
+function zoneTakes(it,L){
+ if(!L.some(n=>zoneOf(n,it)>0))return false;const c=(hist[key(it)]?.w||{})[wd]||{},o={};let t=0;for(const d in c){const k=baseOf(d);o[k]=(o[k]||0)+c[d];t+=c[d]}
+ for(const k in o)if(t>=2&&o[k]>=.9*t&&L.some(n=>baseOf(n)===k)&&!(zoneOf(k,it)>0))return false;return true}
 function planRefine(work,eligible,placed,left,cands,pos,share,ok){
  const P={h:90,g:.4,u:300,o:80},mov=new Set(),W=new Map(),dep=new Map(),hp=new Map(),sv=new Map();
  const all=eligible.flatMap(n=>work[n]).concat(cands.filter(x=>left.has(x)&&pos(x)));
@@ -1971,7 +1985,7 @@ function planRefine(work,eligible,placed,left,cands,pos,share,ok){
  const stack=(n,R)=>{const q=lm.get(n).lq;return q?8*Math.max(0,pe(R)-q):0},dirs=(n,R)=>opp(n,R)+stack(n,R);
  const vec=new Map(),opp=(n,R)=>{const o=dep.get(n)[0];if(!o||!P.o)return 0;let mn=1;const V=[];for(const x of R){let v=vec.get(x);if(v===undefined||v&&v.o!==o){const q=W.get(x);v=null;if(q){const a=(q[0]-o[0])*111,b=(q[1]-o[1])*62.8,l=Math.hypot(a,b);if(l>18)v={a:a/l,b:b/l,o}}vec.set(x,v)}if(v)V.push(v)}for(let i=0;i<V.length;i++)for(let j=0;j<i;j++)mn=Math.min(mn,V[i].a*V[j].a+V[i].b*V[j].b);return mn<-.34?P.o:0};
  const cost=(n,R)=>{if(!R.length)return 0;const[d,e]=dep.get(n);let t=0,p=d;for(const x of R){const q=W.get(x);if(!q)continue;t+=leg(p,q);p=q}return t+leg(p,e)};
- const hist1=(x,n)=>{const k=baseOf(n);let m=hp.get(x);if(!m)hp.set(x,m={});if(m[k]==null){const[a,w]=share(x,n);m[k]=P.h*(1-(.6*a+.4*w))}return m[k]};
+ const hist1=(x,n)=>{const k=baseOf(n);let m=hp.get(x);if(!m)hp.set(x,m={});if(m[k]==null){const[a,w]=share(x,n);m[k]=P.h*(1-(.6*a+.4*w));const f=fixedDrv(x);if(f&&f!==k&&eligible.some(z=>baseOf(z)===f)&&!zoneTakes(x,eligible))m[k]+=FIXD.c}return m[k]};
  const hsum=(n,R)=>R.reduce((t,x)=>t+(mov.has(x)?hist1(x,n):0),0);
  const st={};for(const n of eligible){st[n]={c:cost(n,work[n]),h:hsum(n,work[n]),d:dirs(n,work[n]),s:work[n].reduce((t,x)=>t+sv.get(x),0)}}
  const bases=[...new Set(eligible.map(baseOf))];
@@ -2041,10 +2055,11 @@ function planTrial(smart,whole=false,only=null){
  const eligible=active.filter(n=>!isExtra(n)||original[n].length);
  const coord=new Map(),pos=x=>{if(!coord.has(x))coord.set(x,planPos(x));return coord.get(x)};
  const schedule=n=>planMeasure(n);
- const regM=new Map(),scoreHistory=(x,n)=>{
+ const regM=new Map(),zTk=new Map(),scoreHistory=(x,n)=>{
   const e=hist[key(x)],d=baseOf(n),cr=corOf(x);
   if(cr)return cr.d===d?[.95,.95]:[.05,.05];
-  const zn=zoneOf(n,x);if(zn>0)return[.95,.95];if(eligible.some(m=>zoneOf(m,x)>0))return[.05,.05];
+  if(!zTk.has(x))zTk.set(x,zoneTakes(x,eligible));if(zTk.get(x))return zoneOf(n,x)>0?[.95,.95]:[.05,.05];
+  if(smallOf(x)){const t=smallTruck(eligible);if(t)return t===d?[.95,.95]:[.05,.05]}
   const bs=c=>{const o={};for(const k in c||{})o[baseOf(k)]=(o[baseOf(k)]||0)+c[k];return o};
   const A=planShare(bs(e?.a),d);
   if(REG.on&&!Object.keys(e?.w?.[wd]||{}).length){if(!regM.has(x))regM.set(x,regOf(x));const R=regM.get(x);if(R){const v=(1-REG.m)*A+REG.m*(R[d]||0);return[v,v]}}
@@ -2079,6 +2094,7 @@ function planTrial(smart,whole=false,only=null){
     for(const n of eligible){
      const R=work[n],prev=measure(n),L=limInfo(n,R.concat(x));
      if(zoneOf(n,x)<0){why.add('stałe miejsca');continue}
+     const fd=fixedDrv(x),pin=fd&&fd!==baseOf(n)&&eligible.some(z=>baseOf(z)===fd)&&!zoneTakes(x,eligible)?40:0;
      if(L.op||L.ok){if(L.op)why.add('palety');if(L.ok)why.add('kg');continue}
      const [a,w]=scoreHistory(x,n),points=R.map(pos),start=depOf(baseOf(n),'s')?.g,end=depOf(baseOf(n),'e')?.g;
      const near=points.filter(Boolean).map(p=>km(p,point)),distance=near.length?Math.min(...near):null;
@@ -2101,7 +2117,7 @@ function planTrial(smart,whole=false,only=null){
       // Amortize the first outbound and return leg over a projected load.
       const share=R.length?1:Math.max(1,Math.min(6,Math.ceil((candidates.length-placed.size)/Math.max(1,eligible.length))));
       const cost=.55*Math.exp(-extra/(45*share))+.45*Math.exp(-delta/(45*share));
-      const score=35*cost+25*a+15*w+15*finish+10*balance-HRS.pt*late;
+      const score=35*cost+25*a+15*w+15*finish+10*balance-HRS.pt*late-pin;
       if(!best||score>best.score)best={n,i,score,extra,delta,distance,a,w,exact,m};
       if(best&&delta>best.delta+30)break
      }
