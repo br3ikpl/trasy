@@ -142,7 +142,7 @@ button.p{color:var(--onac)}button.on{background:var(--soft);border-color:var(--s
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.26-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.27-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -374,7 +374,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.26-fb';
+const APPV='v10.27-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -1892,6 +1892,16 @@ function planMeasure(n,R=lists[n]){
 }
 /* Refines the greedy proposal: moves runs of 1-3 stops between routes (and inside a route) while total driving,
    uneven days and departures from habit get smaller. Keeps far-apart areas off one route. */
+// Order of stops like in earlier routes. A stop that would be late for its hours moves earlier when that helps.
+function planOrder(n,R){
+ if(R.length<2)return R;const free=R.filter(x=>!x.helper),H=[];R.forEach((x,i)=>{if(x.helper)H.push([i,x])});
+ let L=orderItems(free,n);H.forEach(([i,x])=>L.splice(Math.min(i,L.length),0,x));
+ const late=T=>{const m=planMeasure(n,T);return[...m.bad].filter(x=>!x.helper)},n0=late(R).length;
+ let B=late(L);
+ for(let t=0;t<6&&B.length>n0;t++){let best=null;
+  for(const x of B){const i=L.indexOf(x);for(let j=0;j<L.length;j++){if(j===i)continue;const T=L.slice();T.splice(i,1);T.splice(j,0,x);const b=late(T).length;if(b<B.length&&(!best||b<best.b||b===best.b&&Math.abs(i-j)<best.d))best={b,d:Math.abs(i-j),T}}}
+  if(!best)break;L=best.T;B=late(L)}
+ return L}
 function planRefine(work,eligible,placed,left,cands,pos,share,ok){
  const P={h:90,g:.4,u:300,o:80},mov=new Set(),W=new Map(),dep=new Map(),hp=new Map(),sv=new Map();
  const all=eligible.flatMap(n=>work[n]).concat(cands.filter(x=>left.has(x)&&pos(x)));
@@ -2057,6 +2067,10 @@ function planTrial(smart,whole=false,only=null){
    }
   }
   if(smart){const was=new Map(placed);planRefine(work,eligible.concat(active.filter(n=>isExtra(n)&&!eligible.includes(n)&&eligible.includes(baseOf(n))&&limInfo(n,[]).lp)),placed,left,candidates,pos,scoreHistory,x=>hasExact(x)||!!geoPlan(x)||!!Object.keys(hist[key(x)]?.a||{}).length);for(const [x,n] of placed)if(was.get(x)!==n){const e=hist[key(x)],b=baseOf(n);notes.set(x,'Bliżej tej trasy · historia '+(e?.a?.[b]||0)+'× · ten dzień '+(e?.w?.[wd]?.[b]||0)+'×')}}
+  // Whole plan: every new route in the usual order. New stops only: they go to their usual spot, the rest stays.
+  if(smart)for(const n of active){const R=work[n];if(!R.some(x=>placed.has(x)))continue;
+   if(R.every(x=>placed.has(x)||x.helper))work[n]=planOrder(n,R);
+   else{const N=R.filter(x=>placed.has(x)&&!original[n].includes(x));if(!N.length)continue;const b0=schedule(n).bad.size;work[n]=R.filter(x=>!N.includes(x));for(const x of orderItems(N,n))insertNear(x,n);if(schedule(n).bad.size>b0)work[n]=R}}
   const totals=drivers.map(n=>({n,...schedule(n)})),nonempty=totals.filter(m=>work[m.n].length);
   const changes=drivers.filter(n=>work[n].length!==original[n].length||work[n].some((x,i)=>x!==original[n][i]));
   const affected=new Set(changes);
