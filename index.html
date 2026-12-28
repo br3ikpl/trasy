@@ -122,7 +122,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.8-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.9-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -139,6 +139,7 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 <details class="card plain" id="dbc"><summary><b>Baza klientów</b> <span class="mu" id="dbn"></span></summary>
 <div class="mu" style="margin-top:6px">Dodawaj, poprawiaj i usuwaj klientów. Z tej bazy podpowiada się klientów przy ręcznym dodawaniu do trasy. Usunięty klient nie wróci po wczytaniu kolejnego CSV (do czasu ponownego dodania).</div>
 <div class="row" style="margin-top:6px"><input type="text" id="dbq" placeholder="Szukaj klienta…" style="width:100%;max-width:340px"></div>
+<div id="geob"></div>
 <div class="card plain" id="dbf"><b id="dbt">Nowy klient</b>
 <div class="row"><input type="text" id="dn" placeholder="Nazwa" style="width:100%;max-width:340px"></div>
 <div class="row"><input type="text" id="da" placeholder="Adres" style="width:100%;max-width:340px"></div>
@@ -327,7 +328,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.8-fb';
+const APPV='v10.9-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -654,25 +655,46 @@ const la=p-(n*Math.tan(p)/R)*(D*D/2-(5+3*T+10*c-4*c*c-9*ep)*D**4/24+(61+90*T+298
 return[la*180/Math.PI,9+lo*180/Math.PI].map(v=>Math.round(v*1e5)/1e5)}
 function geoParse(a){const m=/^(.*?\S)\s+(\d{1,3})\s?([A-Za-zÆØÅæøå])?(?:\s?[-–\/]\s?(\d{1,3})\s?[A-Za-zÆØÅæøå]?)?(?=$|[\s,.(])/.exec(String(a).replace(/\s+/g,' ').trim());return m?{st:m[1].replace(/,$/,''),no:m[2],le:(m[3]||'').toUpperCase(),to:+(m[4]||m[2])}:null}
 async function geoGet(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12e3);try{const x=await fetch(GEO_URL+u+(u.includes('?')?'&':'?')+GEO_TOK,{signal:c.signal});if(x.status===404||x.status===400)return null;if(!x.ok)throw new Error('HTTP '+x.status);return await x.json()}finally{clearTimeout(t)}}
-async function geoFind(a,z){const q=geoParse(a);if(!q)return null;
-const list=async t=>{const j=await geoGet('soeg?tekst='+encodeURIComponent(t+', '+z));return((j&&j.fund)||[]).filter(f=>f.type==='husnummer'&&f.id&&String(f.titel).includes(', '+z+' '))},num=f=>parseInt(f.husnummer,10),no=+q.no;
-const same=F=>F.find(f=>String(f.husnummer).toUpperCase()===q.no+q.le)||F.find(f=>num(f)===no);
-let f=same(await list(q.st+' '+q.no+q.le));if(!f&&q.le)f=same(await list(q.st+' '+q.no));
+// Places written without a street address in the delivery files.
+const GEO_AL=[[/^torvehallerne/i,'Frederiksborggade 21','1360'],[/^083 køkkenet/i,'Kettegård Alle 30','2650'],[/^v\/\s*voxen technology/i,'Bakkegårdsvej 306A','3050']];
+const geoClean=a=>String(a).replace(/\([^)]*\)/g,' ').replace(/^\s*(c\/o|v\/)\s*/i,'').replace(/\s*-\s*kantine\b/i,'').replace(/\s+/g,' ').trim();
+async function geoFind(a,z,strict){const al=GEO_AL.find(x=>x[0].test(String(a).trim()));if(al){a=al[1];z=al[2]}
+a=geoClean(a);const q=geoParse(a),num=f=>parseInt(f.husnummer,10),low=x=>norm(x).replace(/aa/g,'å').replace(/[^a-zæøåé]/g,'');
+const raw=async t=>{const j=await geoGet('soeg?tekst='+encodeURIComponent(t));return((j&&j.fund)||[]).filter(f=>f.type==='husnummer'&&f.id)},list=async t=>(await raw(t+', '+z)).filter(f=>String(f.titel).includes(', '+z+' '));
+const pos=async(f,lim)=>{const d=await geoGet(encodeURIComponent(f.id)),k=(((d||{}).husnummer||{}).adgangspunkt||{}).koordinater;if(!k)return null;const x=+k.x,y=+k.y;if(!(x>4e5&&x<1e6&&y>6e6&&y<6.5e6))return null;const g2=utm32(x,y),pc=pcPos(z);return pc&&km(g2,pc)>lim?null:g2};
+let f=null;
+if(q){const no=+q.no,same=F=>F.find(f=>String(f.husnummer).toUpperCase()===q.no+q.le)||F.find(f=>num(f)===no);
+f=same(await list(q.st+' '+q.no+q.le));if(!f&&q.le)f=same(await list(q.st+' '+q.no));
 // The number may exist only with a letter (12A) or inside a range (126-130): take the closest house on the same street.
-if(!f){const off=n=>n>=no&&n<=q.to?0:Math.min(Math.abs(n-no),Math.abs(n-q.to)),F=(await list(q.st)).filter(x=>num(x)>0&&off(num(x))<=12),cost=x=>off(num(x))*4+((num(x)-no)%2?6:0);F.sort((x,y)=>cost(x)-cost(y));f=F[0]}
-if(!f)return null;
-const d=await geoGet(encodeURIComponent(f.id)),k=(((d||{}).husnummer||{}).adgangspunkt||{}).koordinater;if(!k)return null;
-const x=+k.x,y=+k.y;if(!(x>4e5&&x<1e6&&y>6e6&&y<6.5e6))return null;const g2=utm32(x,y),pc=pcPos(z);return pc&&km(g2,pc)>30?null:g2}
+if(!f&&!strict){const off=n=>n>=no&&n<=q.to?0:Math.min(Math.abs(n-no),Math.abs(n-q.to)),F=(await list(q.st)).filter(x=>num(x)>0&&off(num(x))<=12),cost=x=>off(num(x))*4+((num(x)-no)%2?6:0);F.sort((x,y)=>cost(x)-cost(y));f=F[0]}
+// Wrong postcode in the file: same street and number nearby.
+if(!f){for(const c of (await raw(q.st+' '+q.no+q.le)).filter(x=>num(x)===no).slice(0,4)){const g2=await pos(c,8);if(g2)return g2}return null}}
+else if(!strict){const st=a.split(',')[0].trim();if(low(st).length<5)return null;const F=(await list(st)).filter(x=>low(x.titel).slice(0,5)===low(st).slice(0,5)).sort((x,y)=>num(x)-num(y));f=F[F.length>>1]}
+return f?pos(f,20):null}
 let geoT=0,geoBusy=false,geoWait=0,geoLeft=0,geoHook=null,geoErr=false;
-async function geoRun(){if(geoBusy||!loaded||DRVMODE||LIM||navigator.onLine===false||Date.now()<geoWait)return;
-const G=store.geo||{},Q=new Map();[...drivers.flatMap(n=>lists[n]),...pool].forEach(it=>{if(hasExact(it))return;const k=geoKey(it),q=k&&G[k];if(k&&(!q||(!q[0]&&(q[3]!==2||Date.now()-(q[2]||0)>14*864e5))))Q.set(k,adOf(it))});
-if(!Q.size)return;geoBusy=true;geoErr=false;const W=[...Q],out={};let bad=0,ok=0;geoLeft=W.length;if(geoHook)geoHook();
-const work=async()=>{while(W.length&&bad<3){const[k,[a,z]]=W.shift();try{const p=await geoFind(a,String(z).replace(/\D/g,''));out[k]=p?[p[0],p[1]]:[0,0,Date.now(),2];if(p)ok++}catch(_){bad++}geoLeft=W.length;if(geoHook)geoHook()}};
-try{await Promise.all([work(),work(),work()])}finally{geoBusy=false;geoLeft=0}
+const geoNeed=q=>!q||(!q[0]&&(q[3]!==3||Date.now()-(q[2]||0)>14*864e5));
+async function geoRun(all){if(geoBusy||DRVMODE||(!all&&(!loaded||LIM||Date.now()<geoWait))||navigator.onLine===false)return;
+const G=store.geo||{},Q=new Map(),add=it=>{const k=geoKey(it);if(k&&geoNeed(G[k]))Q.set(k,adOf(it))};
+if(all)geoBase().forEach(x=>{if(geoNeed(G[x.k]))Q.set(x.k,[x.a,x.z])});else[...drivers.flatMap(n=>lists[n]),...pool].forEach(it=>{if(!hasExact(it))add(it)});
+if(!Q.size)return;geoBusy=true;geoErr=false;const W=[...Q];let out={},bad=0,ok=0;const tell=()=>{geoLeft=W.length;if(geoHook)geoHook();if(all)renderGeo()},keep=()=>{if(Object.keys(out).length){store.geo=Object.assign({},store.geo,out);out={};persist()}};tell();
+const work=async()=>{while(W.length&&bad<3){const[k,[a,z]]=W.shift();try{const p=await geoFind(a,String(z).replace(/\D/g,''));out[k]=p?[p[0],p[1]]:[0,0,Date.now(),3];if(p)ok++;if(Object.keys(out).length>=40)keep()}catch(_){bad++}tell()}};
+try{await Promise.all([work(),work(),work()])}finally{geoBusy=false;geoLeft=0;keep()}
 if(bad){geoWait=Date.now()+10*60e3;geoErr=true}
-if(Object.keys(out).length){store.geo=Object.assign({},store.geo,out);persist()}
 if(ok&&loaded&&!liveBusy()&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))&&!document.querySelector('dialog[open]:not(#rm)'))render();
-if(geoHook)geoHook(true)}
+if(geoHook)geoHook(true);renderGeo()}
+// One entry per address in the customer database.
+function geoBase(){const M=new Map(),C=store.cust||{};for(const k in C){const c=C[k],z=String(c.z||'').replace(/\D/g,'');if(!c.a||z.length!==4)continue;const g2=norm(c.a)+'|'+z,o=M.get(g2)||{k:g2,a:c.a,z,c:c.c||'',n:[],gd:false};o.n.push(c.n);if(c.gd)o.gd=true;M.set(g2,o)}return[...M.values()]}
+async function geoFix(x,t){t=String(t).trim();const m=/(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/.exec(t);let p=null;
+if(m){p=[+m[1],+m[2]];if(!(p[0]>54&&p[0]<58&&p[1]>7&&p[1]<16)){toast('Te współrzędne nie są w Danii.',5000);return}}
+else{const z=(/\b(\d{4})\b(?!.*\b\d{4}\b)/.exec(t)||[])[1],a=(z?t.slice(0,t.lastIndexOf(z)):t).replace(/[,\s]+$/,'');if(!geoParse(geoClean(a))){toast('Wpisz ulicę z numerem, np. „Vesterlundvej 13, 2730”.',6000);return}
+try{p=await geoFind(a,z||x.z,true)}catch(_){toast('Nie udało się połączyć z rejestrem adresów – spróbuj za chwilę.',6000);return}
+if(!p){toast('Nie ma takiego adresu w rejestrze – sprawdź pisownię i kod.',6000);return}}
+store.geo=Object.assign({},store.geo,{[x.k]:[Math.round(p[0]*1e5)/1e5,Math.round(p[1]*1e5)/1e5]});persist();toast('Zapisano położenie ✓',3000);renderGeo();if(loaded)render()}
+function renderGeo(){const B=document.getElementById('geob');if(!B||B.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;const G=store.geo||{},A=geoBase();B.textContent='';if(!A.length)return;
+const ok=A.filter(x=>x.gd||(G[x.k]&&G[x.k][0])),no=A.filter(x=>!x.gd&&G[x.k]&&!G[x.k][0]&&!geoNeed(G[x.k])),wait=A.length-ok.length-no.length;
+B.append(h('div',{class:'card plain'},h('b',{},'📍 Dokładne adresy: '+ok.length+' z '+A.length),h('div',{class:'mu'},geoBusy?'Sprawdzam… zostało '+geoLeft+'. Zostaw aplikację otwartą.':geoErr?'Połączenie z rejestrem adresów przerwane – kliknij jeszcze raz za chwilę.':wait?'Do sprawdzenia: '+wait+'.':no.length?'Nie znaleziono: '+no.length+'. Popraw je niżej.':'Wszyscy klienci mają dokładne położenie ✓'),
+wait&&!geoBusy?h('button',{class:'s p keep',style:'margin-top:8px',onclick:()=>{if(navigator.onLine===false){toast('Brak internetu.',4000);return}geoRun(true)}},'Sprawdź wszystkie adresy'):null,
+no.map(x=>{const i=h('input',{type:'text',class:'keep',placeholder:'Ulica i numer, kod – albo 55.7, 12.4',style:'flex:1;min-width:0'});return h('div',{style:'margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)'},h('b',{},x.n[0]+(x.n.length>1?' +'+(x.n.length-1):'')),h('div',{class:'mu'},x.a+', '+x.z+' '+x.c+' · ',h('a',{class:'mp',href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.n[0]+', '+x.a+', '+x.z+' '+x.c),target:'_blank',rel:'noopener'},'Google Maps')),h('div',{class:'row',style:'gap:6px;margin-top:4px;flex-wrap:nowrap'},i,h('button',{class:'s p keep',onclick:()=>{const v=i.value;i.blur();geoFix(x,v)}},'Zapisz')))})))}
 function coordOf(it){{const d=gdOf(it);if(d)return d}if(SET().gps){const q=gpsOf(it);if(q)return q}if(!it.helper){let x=+g(it,'X-koordinat'),y=+g(it,'Y-koordinat');if(x&&y){if(y>54&&y<58&&x>7&&x<16)return[y,x];if(x>54&&x<58&&y>7&&y<16)return[x,y]}}{const q=geoPlan(it);if(q)return q}return pcPos(it.helper?(it.ad&&it.ad.z):g(it,'Postnr.'))}
 const CPH=[55.676,12.568],DSFROM=20261218;
 function tfB(a,b,t){const la=(a[0]+b[0])/2,lo=(a[1]+b[1])/2,c=Math.hypot((la-CPH[0])*111,(lo-CPH[1])*62.6)<6,tm=((t%1440)+1440)%1440,r=(tm>=390&&tm<540)||(tm>=900&&tm<1050);return(c?'c':'s')+(r?'r':'n')}
@@ -809,7 +831,7 @@ store.cust[k]={n,a,z:$('dz').value.trim(),c:$('dc').value.trim(),f:dbFr?1:0,k:$(
 function dbDelete(c){const k=dbk(c.n,(c.ad||{}).a||'');askDlg('Usunąć klienta „'+c.n+'”?',(c.sub||'brak adresu')+' – tej operacji nie można cofnąć.','Tak, usuń',()=>{store.cust=store.cust||{};store.cdel=store.cdel||{};delete store.cust[k];store.cdel[k]=1;if(dbEdit===k)dbForm(null);dbCache=null;persist();renderDb()})}
 var dbCache=null;const dfold=x=>norm(x).replace(/ø/g,'o').replace(/å/g,'a').replace(/æ/g,'ae').replace(/ł/g,'l').replace(/ö/g,'o').replace(/ä/g,'a').replace(/ü/g,'u').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function dbAll(){if(!dbCache)dbCache=allCust().filter(c=>String(c.n||'').length).map(c=>({c,h:dfold([c.n,(c.ad||{}).a,(c.ad||{}).z,(c.ad||{}).c,(c.ad||{}).k].join(' '))}));return dbCache}
-function renderDb(){setTimeout(applyLock,0);const L=$('dbl');if(!L)return;const all=dbAll();const ws=dfold($('dbq').value).split(' ').filter(Boolean);
+function renderDb(){setTimeout(applyLock,0);try{renderGeo()}catch(_){}const L=$('dbl');if(!L)return;const all=dbAll();const ws=dfold($('dbq').value).split(' ').filter(Boolean);
 const f=(ws.length?all.filter(x=>ws.every(w=>x.h.includes(w))):all).map(x=>x.c).sort((a,b)=>String(a.n).localeCompare(String(b.n),'da'));
 $('dbn').textContent='('+all.length+')';L.textContent='';const MAX=40;
 if(ws.length){const m=document.createElement('div');m.className='mu';m.textContent='Znaleziono: '+f.length;L.append(m)}
