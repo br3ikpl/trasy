@@ -68,8 +68,61 @@ input[type=text]{width:130px}input[type=number]{width:70px}
 #rm .note{position:absolute;bottom:0;left:0;right:0;background:#0a1929e8;font-size:11px;padding:4px 8px;display:flex;justify-content:space-between}
 #rm a{color:white}
 @media(orientation:landscape) and (max-height:550px){#rm[open]{display:grid;grid-template-columns:55% 45%;grid-template-rows:auto auto 1fr}#rm .sheet{grid-column:2;grid-row:1/4;max-height:100dvh}#rm .scene{height:100%;min-height:0}}
+</style><style>#rm{background:#091321;letter-spacing:-.02em}
+#rm .scene{background:radial-gradient(ellipse at 30% 50%,#1a3950,#081a2b);isolation:isolate;min-height:0}
+#rm canvas{position:absolute;inset:0}
+#rm .baseMap{pointer-events:none;filter:invert(1) hue-rotate(180deg) saturate(.72) brightness(1.45);opacity:.84}
+#rm button{background:#1c293d;border-color:#354259;min-height:40px;padding:7px 11px}
+#rm .chips{padding:4px 12px 10px;gap:6px;flex-shrink:0}
+#rm .chips button{font-size:13px;border-radius:22px;min-height:35px;padding:6px 11px;flex:none}
+#rm .chips button.on{background:#fff;color:#0a1322;border-color:white}
+#rm .dot{width:11px;height:11px;margin-right:5px}
+#rm .tools{top:auto;bottom:32px;gap:5px}
+#rm .tools button{background:#0d192ee8;border:1px solid #637790;border-radius:50%;width:38px;min-height:38px;font-size:19px}
+#rm .note{font-size:10px;background:#071527cf;gap:4px;align-items:center}
+#rm .note a{white-space:nowrap}
+#rm .sheet{background:linear-gradient(155deg,#152135,#0b1424);border:1px solid #394859;border-bottom:none;border-radius:24px 24px 0 0;padding:0 12px max(8px,env(safe-area-inset-bottom));max-height:34dvh;flex:none}
+#rm .sheet.detail{max-height:52dvh}
+#rm .sheet.big{max-height:68dvh}
+#rm .sheet .item{border-radius:14px;background:#202d41;padding:9px 10px;margin:3px 0;font-size:15px;min-height:45px}
+#rm .sheet .item.on{border:2px solid #ba9aff;background:#302e4d}
+#rm .sheet .item.on:after{content:'✓';float:right;margin-top:-22px;color:#dfcfff}
+#rm .sheet .item.on{padding-right:29px}
+#rm .grip{height:20px;touch-action:none;display:grid;place-items:center;cursor:pointer}
+#rm .grip:before{content:'';background:#96a4b8;border-radius:4px;width:44px;height:5px}
+#rm .roster{justify-content:space-between;margin-bottom:6px;gap:5px}
+#rm .roster button{font-size:13px;min-height:36px;padding:6px 9px}
+#rm .roster strong{font-size:19px}
+#rm .foot{background:#0b1525;bottom:0;padding:6px 0}
+#rm .foot:empty{display:none}
+#rm .foot button.hot{min-height:49px;font-size:18px;background:#53f4c1;color:#071d23;border:none}
+#rm .sheet.detail strong{font-size:21px}
+#rm .sheet.detail small{padding:2px 0}
+#rm .stats{font-size:13px;font-variant-numeric:tabular-nums;color:#e3eaf7;white-space:nowrap}
+#rm .label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#rm .sheet .line{gap:5px}
+#rm .topIcon{border-radius:50%;width:40px;height:40px;padding:0;display:grid;place-items:center}
+#rm .topIcon svg{fill:none;stroke:currentColor;stroke-width:2.4}
+@media(max-width:365px){#rm .stats{font-size:12px}#rm .roster strong{font-size:16px}#rm .roster button{padding:5px}#rm .sheet .item{font-size:14px}}
+@media(orientation:landscape) and (max-height:550px){#rm .sheet,#rm .sheet.detail,#rm .sheet.big{max-height:100dvh}}
+</style><style>#plan101{width:min(94vw,620px);max-width:100%;max-height:91dvh;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;background:#101b2c;color:#f1f7ff;border:1px solid #354763;padding:14px 14px 0;border-radius:20px;font:15px/1.45 system-ui;color-scheme:dark;overflow-wrap:anywhere}
+#plan101::backdrop{background:#030e1bd9}
+#plan101 .plRow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 0}
+#plan101 strong{font-size:20px}
+#plan101 button{font:600 15px system-ui;min-height:44px;background:#1f3048;color:#eef8ff;border:1px solid #475976;border-radius:12px;padding:10px;margin:0;white-space:normal}
+#plan101 button.plActive{background:#123d40;border-color:#51e6c6;color:#75ffdb}
+#plan101 button:disabled{opacity:.5}
+#plan101 .plWide{width:100%;margin:7px 0}
+#plan101 .plGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+#plan101 .plGrid button{text-align:left;line-height:1.55}
+#plan101 .plSub{color:#c3d2e7;font:400 13px/1.5 system-ui}
+#plan101 summary{color:#74ebcf;padding:10px 0;cursor:pointer}
+#plan101 .plStop{padding:10px 0;border-top:1px solid #304259}
+#plan101 .plWarning{font-size:14px;color:#ffca91}
+#plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
+#plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.1-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.3-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -156,7 +209,7 @@ const destList=n=>drivers.filter(d=>d!=n&&!isOff(d)&&(!isExtra(d)||lists[d].leng
 function giveRoute(n,to){if(!lists[n]||!lists[n].length||to===n)return;if(!lists[to])lists[to]=[];if(!drivers.includes(to)){const i=drivers.indexOf(baseOf(to));drivers.splice(i<0?drivers.length:i+1,0,to)}const mv=lists[n].splice(0);mv.forEach(x=>{if(!x.helper)x.auto=false});lists[to]=lists[to].concat(mv);const ex=n+' (2)';if(!isExtra(n)&&lists[ex]&&lists[ex].length){lists[n]=lists[ex].splice(0)}openD[to]=true;openD[n]=false;render();toast('Trasa '+dLab(n)+' ('+mv.length+' miejsc) → '+dLab(to)+'.',6000)}
 function giveRow(n){if(LIM||!lists[n]||!lists[n].length)return null;const opts=[];drivers.filter(d=>!isExtra(d)&&!isOff(d)&&d!==baseOf(n)).forEach(d=>{opts.push(h('option',{value:d+' (2)'},d+' – jako trasa 2'+((lists[d+' (2)']||[]).length?' (doklej)':'')));opts.push(h('option',{value:d},d+' – dołącz do trasy 1'))});if(isExtra(n))opts.unshift(h('option',{value:baseOf(n)},baseOf(n)+' – dołącz do trasy 1'));return h('div',{class:'row',style:'margin:8px 0;align-items:center;gap:8px'},h('span',{class:'mu'},'↪ Oddaj całą trasę:'),h('select',{onchange:e=>{const v=e.target.value;if(!v)return;if(confirm('Przenieść całą trasę '+dLab(n)+' do: '+e.target.selectedOptions[0].textContent+'?'))giveRoute(n,v);else e.target.value=''}},h('option',{value:''},'wybierz kierowcę…'),opts))}
 function markSt(k){try{const id=sid(title);store[k]=store[k]||{};store[k][id]=Date.now();const ks=Object.keys(store[k]);if(ks.length>12)ks.sort((a,b)=>store[k][a]-store[k][b]).slice(0,ks.length-12).forEach(x=>delete store[k][x]);persist();if(k!=='shr')setTimeout(()=>{try{render()}catch(_){}},0)}catch(_){}}
-function assignSug(){const P=[...pool].filter(x=>!x.helper);let c=0;P.forEach(it=>{const s=isExc(it)?null:sug(it);if(s){it.auto=false;detach(it);insertNear(it,s);c++}});render();const left=pool.filter(x=>!x.helper).length;toast(c?'Przypisano '+c+' '+(c==1?'miejsce':'miejsc')+(left?'. Bez sugestii zostało: '+left+' – przypisz je ręcznie.':'.'):'Brak sugestii – przypisz miejsca ręcznie.',6000)}
+function assignSug(){if(!LIM)return planCompare(false);const P=[...pool].filter(x=>!x.helper);let c=0;P.forEach(it=>{const s=isExc(it)?null:sug(it);if(s){it.auto=false;detach(it);insertNear(it,s);c++}});render();const left=pool.filter(x=>!x.helper).length;toast(c?'Przypisano '+c+' '+(c==1?'miejsce':'miejsc')+(left?'. Bez sugestii zostało: '+left+' – przypisz je ręcznie.':'.'):'Brak sugestii – przypisz miejsca ręcznie.',6000)}
 const fmtT=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const ymdS=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const myEm=()=>String((firebase.auth().currentUser||{}).email||'').trim().toLowerCase();
@@ -273,7 +326,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.1-fb';
+const APPV='v10.3-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -901,7 +954,7 @@ pool=rows.slice(1).map(r=>{const d={};H.forEach((k,i)=>{let v=(r[i]??'').trim();
 const nraw=pool.length;pool=mergeDup(pool);const nmerged=nraw-pool.length;addCust(pool.map(it=>[key(it),{n:g(it,'Leveringsnavn'),a:g(it,'Leveringsadresse'),z:g(it,'Postnr.'),c:g(it,'By'),f:hasFrost(it)?1:0,k:String(g(it,'Kundenummer')).trim()}]));
 drivers.forEach(n=>lists[n]=[]);removed=[];{const ex=(store.excl||{})[sid(title)]||[];if(ex.length){removed=pool.filter(x=>ex.includes(key(x)));pool=pool.filter(x=>!ex.includes(key(x)))}}wd=dayOf();const n0=pool.length;resync(wd);const{nd,nh,np}=applySaved();loaded=true;
 info(`Wczytano ${n0} przesyłek · ${DN[wd]}`+(store.days[wd]&&store.days[wd].from?` · układ z pliku: ${store.days[wd].from}`:'')+(nd?` · wg układu: ${nd}`:'')+(nh?` · z historii („auto”): ${nh}`:'')+(np?` · wg kodu pocztowego: ${np}`:'')+(pool.length?` · bez przypisania: ${pool.length}`:'')+(removed.length?` · usunięte: ${removed.length}`:'')+(nmerged?` · scalone duplikaty: ${nmerged}`:''));
-document.getElementById('bar').hidden=false;render()};
+document.getElementById('bar').hidden=false;render();if(!LIM&&!locked&&planMode==='smart'){const dayName=title;setTimeout(()=>{if(loaded&&title===dayName&&!locked&&!DRVMODE&&!LIM&&!document.querySelector('dialog[open]'))planCompare(true)},120)}};
 const find=id=>[...pool,...drivers.flatMap(n=>lists[n])].find(x=>x.id==id);
 function detach(it){pool=pool.filter(x=>x!==it);drivers.forEach(n=>lists[n]=lists[n].filter(x=>x!==it))}
 function splitPanel(it,n){const to0=destList(n);const tot={};QF.forEach(([k])=>{const v=+g(it,k)||0;if(v)tot[k]=v});const P=tot.AntalPaller||0;
@@ -1036,14 +1089,14 @@ h('div',{class:'row',style:'margin-top:10px'},fb),h('div',{class:'row',style:'ma
 function card(it,n,i){if(it.ed)return editor(it,n,i);if(compact&&n&&it.qe)return qEditor(it,n,i);if(compact&&n)return cmpCard(it,n,i);const hd=h('span',{class:'hd',onpointerdown:e=>startDrag(e,it)},'≡');
 if(it.helper)return h('div',{class:'card hp','data-id':it.id},h('div',{class:'top'},hd,h('span',{class:'b'},'customer'),it.frost?h('span',{class:'b w'},'Frost'):null,isExc(it)?h('span',{class:'b w'},'Wyjątek'):null,h('div',{class:'nm'},(n?(i+1)+'. ':'')+it.label+(it.pal?' · P '+it.pal:''))),it.ad&&(it.ad.a||it.ad.z)?h('div',{class:'mu'},mapA('📍 '+[it.ad.a,((it.ad.z||'')+' '+(it.ad.c||'')).trim()].filter(Boolean).join(', '),it.ad.a,it.ad.z,it.ad.c)):null,h('div',{class:'row'},h('button',{class:'s',onclick:()=>{it.frost=!it.frost;render()}},it.frost?'Bez frost':'+ Frost'),h('button',{class:'s',onclick:()=>{it.ed=true;render()}},'Edytuj'),h('button',{class:'s'+(it.once?' p':''),title:'Jednorazowa zmiana: klient zostaje tu, gdzie go dziś ustawisz, ale program nie uczy się z niego na tej trasie. Jego historia zostaje bez zmian.',onclick:()=>{it.once=!it.once;it.onceM=1;delete it.onceA;toast(it.once?'Tylko dziś – ta trasa nie zmieni historii tego klienta.':'Zwykłe zapamiętywanie przywrócone.',4000);render()}},it.once?'✓ Tylko dziś':'Tylko dziś'),isExc(it)?h('button',{class:'s p',title:'Stary stały wyjątek: klient nie jest zapamiętywany wcale. Kliknij, aby wyłączyć.',onclick:()=>toggleExc(it)},'✓ Stały wyjątek – wyłącz'):null,h('button',{class:'s',onclick:()=>{detach(it);render()}},'Usuń')),it.tmo&&n?h('div',{style:'display:flex;flex-direction:column;gap:6px;margin:6px 0;padding:8px 10px;border:1px solid var(--bd);border-radius:10px'},svcIn(it,n),tmDet(it,n)):null,h('div',{class:'row'},posSel(it,n,i),n?tmBtn(it):null));
 const sel=h('select',{onchange:e=>{if(e.target.value){it.mvTo=e.target.value;render()}}},h('option',{value:''},n?'Zmień kierowcę…':'Przypisz do…'),destList(n).map(d=>h('option',{value:d},dLab(d))));
-const s=n||isExc(it)?null:sug(it);
+const s=n||isExc(it)||!LIM?null:sug(it);
 const mvp=it.mvTo?(()=>{const d=it.mvTo,L=lists[d].filter(x=>x!==it);const ps=h('select',{style:'flex:1 1 100%;width:100%;max-width:100%;min-width:0;box-sizing:border-box'},h('option',{value:L.length},'Na końcu (nr '+(L.length+1)+')'),...L.map((x,k)=>h('option',{value:k},'Przed nr '+(k+1)+': '+String(x.helper?x.label:g(x,'Leveringsnavn')).slice(0,28))));
 return h('div',{class:'row',style:'padding:8px;border:2px solid var(--ac);border-radius:10px;box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow:hidden'},h('b',{},'Do: '+dLab(d)),ps,h('button',{class:'s p',onclick:()=>move(it,d,+ps.value)},'Przenieś'),h('button',{class:'s',onclick:()=>{it.mvTo=null;render()}},'Anuluj'))})():null;
 const tw=(ETA[n]||new Map()).get(it);
 return h('div',{class:'card'+(n?' hr':'')+(tw&&(tw.bad||tw.miss)?' tw':''),'data-id':it.id},h('div',{class:'top'+(n?' tp':'')},hd,h('div',{class:'nm'},(n?(i+1)+'. ':''),mapA(g(it,'Leveringsnavn'),g(it,'Leveringsadresse'),g(it,'Postnr.'),g(it,'By'))),n?h('div',{class:'rt'},posSel(it,n,i,true),tw?(tw.miss&&!tw.bad?h('span',{class:'b w',title:'poza oknem klienta '+tw.w0+' · przyjazd ok. '+tw.eta+' (okno ignorowane przez „najpóźniej" dalej na trasie)'},'⚠ '+tw.eta+' → '+hmf(tw.fin)):tw.bad?h('span',{class:'b w',title:'za późno: ok. '+tw.eta+' > '+tw.end+' · jazda '+(tw.tr||0)+' min · postój '+tw.sv+' min'},'⚠ '+tw.eta+' → '+hmf(tw.fin)):h('span',{class:'b',title:'jazda '+(tw.tr||0)+' min · postój '+tw.sv+' min'},'🕑 '+tw.eta+' → '+hmf(tw.fin))):null):null),
 h('div',{class:'mu'},mapA('📍 '+[g(it,'Leveringsadresse'),g(it,'Postnr.')+' '+g(it,'By')].filter(x=>x.toString().trim()).join(', '),g(it,'Leveringsadresse'),g(it,'Postnr.'),g(it,'By'))),
 h('div',{class:'row'},badges(it),dueOf(it)?h('span',{class:'b w'},'⏰ '+dueLab(it)+dueOf(it)):null),uwBox(ckOf(it),!LIM),mvp,it.spl?splitPanel(it,n):null,it.tmo&&n&&MORE.has(it.id)?h('div',{style:'display:flex;flex-direction:column;gap:6px;margin:6px 0;padding:8px 10px;border:1px solid var(--bd);border-radius:10px'},svcIn(it,n),tmDet(it,n)):null,(()=>{const mo=MORE.has(it.id);const once=h('button',{class:'s'+(it.once?' p':''),title:'Jednorazowa zmiana: klient zostaje tu, gdzie go dziś ustawisz, ale program nie uczy się z niego na tej trasie. Jego historia zostaje bez zmian.',onclick:()=>{it.once=!it.once;it.onceM=1;delete it.onceA;toast(it.once?'Tylko dziś – ta trasa nie zmieni historii tego klienta.':'Zwykłe zapamiętywanie przywrócone.',4000);render()}},it.once?'✓ Tylko dziś':'Tylko dziś');
-return h('div',{class:'row'},n&&mo?tmBtn(it):null,sel,!mo?once:null,s?h('button',{class:'s p',onclick:()=>{it.auto=false;detach(it);insertNear(it,s);render()}},'Sugestia: '+dLab(s)+' · nr '+(insIdx(it,s)+1)):null,it.cz?h('button',{class:'s',onclick:()=>mergeParts(it)},'↩ Cofnij podział'):null,isExc(it)?h('button',{class:'s p',title:'Stary stały wyjątek: klient nie jest zapamiętywany wcale. Kliknij, aby wyłączyć.',onclick:()=>toggleExc(it)},'✓ Stały wyjątek – wyłącz'):null,notInDb(it)?h('button',{class:'s p',title:'Klienta nie ma w bazie (np. został usunięty). Dodaj go z powrotem.',onclick:()=>addToDb(it)},'➕ Dodaj do bazy'):null,
+return h('div',{class:'row'},n&&mo?tmBtn(it):null,sel,!mo?once:null,!LIM&&!n&&!isExc(it)&&!it.helper?h('button',{class:'s p',onclick:()=>planCompare(false,it)},'Porównaj sugestie'):s?h('button',{class:'s p',onclick:()=>{it.auto=false;detach(it);insertNear(it,s);render()}},'Sugestia: '+dLab(s)+' · nr '+(insIdx(it,s)+1)):null,it.cz?h('button',{class:'s',onclick:()=>mergeParts(it)},'↩ Cofnij podział'):null,isExc(it)?h('button',{class:'s p',title:'Stary stały wyjątek: klient nie jest zapamiętywany wcale. Kliknij, aby wyłączyć.',onclick:()=>toggleExc(it)},'✓ Stały wyjątek – wyłącz'):null,notInDb(it)?h('button',{class:'s p',title:'Klienta nie ma w bazie (np. został usunięty). Dodaj go z powrotem.',onclick:()=>addToDb(it)},'➕ Dodaj do bazy'):null,
 mo?h('button',{class:'s',onclick:()=>{it.spl=!it.spl;render()}},'✂ Podziel'):null,mo?h('button',{class:'s',onclick:()=>{setFrost(it,!hasFrost(it));render()}},hasFrost(it)?'Bez frost':'+ Frost'):null,mo?h('button',{class:'s keep',onclick:()=>uwEdit(ckOf(it),g(it,'Leveringsnavn'),g(it,'Leveringsadresse'),seenName((firebase.auth().currentUser||{}).email))},'📝 Uwaga'):null,mo?h('button',{class:'s',onclick:()=>{it.ed=true;render()}},'Edytuj'):null,mo?once:null,mo?h('button',{class:'s',onclick:()=>removeItem(it)},'Usuń'):null,
 h('button',{class:'s keep',title:'Więcej opcji: czas, podział, frost, uwaga, edycja, tylko dziś, usuń',onclick:()=>{if(mo)MORE.delete(it.id);else MORE.add(it.id);render()}},mo?'⋯ Mniej':'⋯ Więcej'))})())}
 const MORE=new Set();
@@ -1108,9 +1161,9 @@ let edEl=null;document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.t
 function flushEd(){const t=edEl;if(!t||t._pv===undefined||t.value===t._pv||typeof t.onchange!=='function')return false;t._pv=t.value;edEl=null;const f=t.onchange;t.onchange=null;try{f()}catch(_){}return true}
 const AF={};function autoFix(){if(!loaded||LIM)return;const id=sid(title);drivers.forEach(n=>{const L=lists[n];if(!L||!L.length)return;const fx=L.filter(x=>fixOf(x));if(!fx.length){delete AF[n];return}if(drvStartOf(n)!=null)return;const man=((store.st||{})[id]||{})[n];if(man&&!isAuto(n))return;const sig=id+'|'+L.map(x=>nkey(x)+(fixOf(x)?'@'+dueOf(x):'')).join(',')+'|'+JSON.stringify([SET().tv,SET().m,SET().pm]);if(AF[n]===sig)return;AF[n]=sig;setTimeout(()=>{try{autoStart(n)}catch(_){}},0)})}
 function render(){flushEd();try{autoFix()}catch(_){}const A=document.getElementById('app');A.textContent='';try{undoTrack()}catch(e){}save();try{liveTick()}catch(e){}try{edRender()}catch(e){}try{lkCheck()}catch(e){}try{drvAuto()}catch(e){}try{phPlanner()}catch(e){}try{autoLearn()}catch(e){}ETA={};drivers.forEach(n=>{if(lists[n].length)ETA[n]=etaMap(n)});{const xc=document.getElementById('xcc');if(xc)xc.hidden=!loaded;if(loaded&&!window.__fold){window.__fold=1;['csc','lastc'].forEach(i=>{const d=document.getElementById(i);if(d)d.open=false})}}
-if(!LIM){A.append(stepBar());if(loaded){A.append(h('button',{class:'p keep',onclick:routeMap,style:'margin:7px 0;min-height:44px'},'🗺️ Mapa tras'),drvChips());const vl=vacLine();if(vl)A.append(vl)}}try{const vd=document.getElementById('vacc');if(vd&&(!vd.open||!vd.contains(document.activeElement)))renderVac()}catch(_){}
+if(!LIM){A.append(stepBar());if(loaded){A.append(h('button',{class:'p keep',onclick:routeMap,style:'margin:7px 0;min-height:44px'},'🗺️ Mapa tras'),h('button',{class:'p keep',style:'margin:7px 5px;min-height:44px',onclick:()=>planCompare(false)},'Porównaj trasy'),drvChips());const vl=vacLine();if(vl)A.append(vl)}}try{const vd=document.getElementById('vacc');if(vd&&(!vd.open||!vd.contains(document.activeElement)))renderVac()}catch(_){}
 A.append(h('div',{class:'tbar'},h('button',{class:'s p',onclick:matchSimilar},'Dopasuj do podobnego dnia'),undoM?h('button',{class:'s',onclick:undoMatch},'Cofnij dopasowanie'):null,LIM?null:h('button',{class:'s keep'+(dlk()?' p':''),onclick:toggleDLock,title:'Blokuje tylko kierowcom zmianę kolejności. Ty i inni planiści dalej możecie edytować.'},dlk()?'🚚 Odblokuj kierowcom':'🚚 Zablokuj kierowcom'),(()=>{const me=String((firebase.auth().currentUser||{}).email||'').toLowerCase(),M=(store.mail||{}).d||{};const mine=me&&Object.keys(M).some(b=>String(M[b]||'').trim().toLowerCase()===me);return mine?h('button',{class:'s keep',title:'Przełącza ten telefon na widok kierowcy z przyciskami Dostarczono, zdjęciami i nawigacją. Wrócisz przyciskiem „← Widok planisty”.',onclick:()=>{try{localStorage.setItem('trasy:asdrv','1')}catch(_){}location.reload()}},'🚚 Jadę – mój widok kierowcy'):null})(),LIM?null:h('button',{class:'s keep'+(dsw()?' p':''),onclick:toggleSwap,title:'Pozwala kierowcom przekazywać sobie dostawy przyciskiem ↪'},dsw()?'🔁 Wyłącz przekazywanie':'🔁 Pozwól przekazywać'),LIM?null:h('button',{class:'s keep',onclick:pvOpen,title:'Pokazuje aplikację tak, jak widzi ją wybrany kierowca'},'👁 Widok kierowcy'),h('button',{id:'fold',class:'s keep',onclick:foldAll},anyOpen()?'⊟ Zwiń trasy':'⊞ Rozwiń trasy'),FE.undo&&undoS.length?h('button',{class:'s',onclick:undoDo},'↶ Cofnij ('+undoS.length+')'):null,h('button',{id:'cmpb',class:'s keep'+(compact?' p':''),onclick:toggleCmp},compact?'👁 Pełny widok':'👁 Widok skrócony'),h('button',{id:'lock',class:'s keep'+(locked?' p':''),onclick:toggleLock},locked?'🔒 Odblokuj':'🔓 Zablokuj')),...(infoM?[h('div',{class:'mu'},infoM)]:[]));
-A.append(h('div',{class:'sec'},h('h2',{},`Nieprzypisane (${pool.length})`),pool.length?h('button',{class:'s',onclick:()=>{[...pool].forEach(it=>{const s=isExc(it)?null:sug(it);if(s){it.auto=false;detach(it);insertNear(it,s)}});render()}},'Przypisz wg sugestii'):null,removed.length?h('button',{class:'s',onclick:restoreAll},`Przywróć usunięte (${removed.length})`):null));
+A.append(h('div',{class:'sec'},h('h2',{},`Nieprzypisane (${pool.length})`),pool.length?h('button',{class:'s',onclick:()=>{if(!LIM)return planCompare(false);[...pool].forEach(it=>{const s=isExc(it)?null:sug(it);if(s){it.auto=false;detach(it);insertNear(it,s)}});render()}},'Przypisz wg sugestii'):null,removed.length?h('button',{class:'s',onclick:restoreAll},`Przywróć usunięte (${removed.length})`):null));
 {const all=[...pool,...drivers.flatMap(n=>lists[n])],kg=all.reduce((t,x)=>t+qv(x,'BruttoKg.'),0),pl=all.reduce((t,x)=>t+qv(x,'AntalPaller')+qv(x,'AntalHalvPaller')/2+qv(x,'AntalBure')/2,0);
 const tn=(Math.round(kg/10)/100).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' t',pn=(Math.round(pl*10)/10).toLocaleString('pl-PL',{maximumFractionDigits:1});
 A.append(h('div',{class:'mu',style:'margin:2px 0 8px'},'Razem: ',h('b',{},tn),' · ',h('b',{},pn+' palet')))}
@@ -1363,18 +1416,21 @@ function routeMap(){
  small=s=>h('small',{},s),dot=c=>h('i',{class:'dot',style:'background:'+c}),
  root=h('dialog',{id:'rm','aria-label':'Mapa tras'}),bar=el('line'),chips=el('line chips'),panel=el('sheet'),cv=h('canvas',{'aria-label':'Trasy. Wybierz punkt lub wyszukaj go na liście.'}),ctx=cv.getContext('2d'),
  tools=el('tools'),msg=h('span'),credit=h('a',{href:'https://www.openstreetmap.org/copyright',target:'_blank',rel:'noopener'},'© OpenStreetMap'),
- stage=el('scene',cv,tools,el('note',msg,credit)),colors=['#28dff3','#ff993e','#c3a0ff','#6be59d','#ffdc56','#fa91cd','#81adff','#c6f17b'],
+ bg=h('canvas',{class:'baseMap','aria-hidden':'true'}),back=bg.getContext('2d'),stage=el('scene',bg,cv,tools,el('note',msg,credit)),colors=['#28dff3','#ff993e','#c3a0ff','#6be59d','#ffdc56','#fa91cd','#81adff','#c6f17b'],
  col=n=>n?colors[drivers.indexOf(n)%colors.length]:'#ff677c',lab=n=>n?(subOf(baseOf(n))?personOf(baseOf(n))+' · '+dLab(n):dLab(n)):'Nieprzypisane',
  name=x=>x.helper?x.label:g(x,'Leveringsnavn'),addr=x=>x.helper?(x.ad||{}).a:[g(x,'Leveringsadresse'),g(x,'By')].filter(Boolean).join(', '),
  list=n=>n?lists[n]:pool,all=()=>[...drivers,''],pm=v=>(v>0?'+':'')+Math.round(v)+' min',
  loads=l=>l.pe+(l.lp?'/'+l.lp:'')+' pal. · '+Math.round(l.kg)+(l.lk?'/'+l.lk:'')+' kg';
- let filter=null,selected=[],target=null,points=[],hits=[],z=9,cx=0,cy=0,frame,search=false,mode='',time=360,sketch=[],notice='',base=title,tiles=false,failed=false,cache=new Map(),big=false;
+ let filter=null,selected=[],target=null,points=[],hits=[],z=9,cx=0,cy=0,frame,search=false,mode='',time=360,sketch=[],notice='',base=title,tiles=true,failed=false,cache=new Map(),big=false;
  const old=document.body.style.overflow;
  bar.style.cssText='padding:max(9px,env(safe-area-inset-top)) 12px 4px';
  const streets=btn('Ulice',()=>{tiles=!tiles;failed=false;cache.clear();streets.classList.toggle('on',tiles);draw()}),
  findB=btn('Szukaj',()=>{clearPick();search=!search;refresh();panel.querySelector('input')?.focus()}),
  close=()=>root.close();
- bar.append(h('strong',{class:'wide',style:'font-size:21px'},'Mapa tras'),streets,findB,btn('✕',close));
+ const icon=(b,t,path)=>{b.setAttribute('aria-label',t);b.title=t;b.className='keep topIcon';b.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';return b};
+ icon(streets,'Zmień podkład mapy','<path d="M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/>');
+ icon(findB,'Szukaj','<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>');
+ bar.append(h('strong',{class:'wide',style:'font-size:clamp(23px,6.8vw,31px);letter-spacing:-.05em'},'Mapa tras'),streets,findB,icon(btn('✕',close),'Zamknij','<path d="M6 6l12 12M6 18L18 6"/>'));
  root.append(bar,chips,stage,panel);document.body.append(root);root.showModal();document.body.style.overflow='hidden';
  const ro=new ResizeObserver(()=>draw());ro.observe(stage);
  root.onclose=()=>{ro.disconnect();clearInterval(timer);cancelAnimationFrame(frame);document.body.style.overflow=old;root.remove()};
@@ -1397,45 +1453,56 @@ function routeMap(){
  function fit(){
  const P=visible().map(p=>p.u);if(!P.length)P.push(proj([55.64,12.32]),proj([55.9,12.5]));
  const X=P.map(p=>p[0]),Y=P.map(p=>p[1]),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),d=Math.max(...Y);
- cx=(a+b)/2;cy=(c+d)/2;z=Math.max(5,Math.min(15,Math.floor(Math.log2(Math.min(Math.max(60,W()-130)/(b-a),Math.max(50,Hh()-100)/(d-c))/256))));draw()}
+ cx=(a+b)/2;cy=(c+d)/2;z=Math.max(5,Math.min(15,Math.log2(Math.min(Math.max(60,W()-76)/(b-a),Math.max(50,Hh()-126)/(d-c))/256)));draw()}
  function draw(){cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}
  function paint(){
  const w=W(),h=Hh(),r=Math.min(devicePixelRatio,2),C=ctx,S=scale(),q=Math.floor(z),sz=S/2**q,ox=cx*S-w/2,oy=cy*S-h/2;
  cv.width=w*r;cv.height=h*r;C.scale(r,r);
- C.strokeStyle='#263e53';C.lineWidth=1;
- for(let i=0;i<2;i++)for(let j=-(i?oy:ox)%56;j<(i?h:w);j+=56){C.beginPath();C.moveTo(i?0:j,i?j:0);C.lineTo(i?w:j,i?j:h);C.stroke()}
- credit.hidden=!tiles;
+ bg.width=w*r;bg.height=h*r;back.scale(r,r);
+ credit.hidden=!tiles;let loadedTiles=0,errors=0;
  if(tiles){
- C.filter='invert(1) hue-rotate(180deg) brightness(1.35)';C.globalAlpha=.72;
  for(let i=Math.floor(ox/sz);i<=(ox+w)/sz;i++)for(let j=Math.floor(oy/sz);j<=(oy+h)/sz;j++){
  if(i<0||j<0||i>=2**q||j>=2**q)continue;
  const k=q+'/'+i+'/'+j;let im=cache.get(k);
- if(!im&&!failed){im=new Image;cache.set(k,im);im.onload=draw;im.onerror=()=>{if(cache.has(k)){failed=true;draw()}};im.src='https://tile.openstreetmap.org/'+k+'.png'}
- if(im?.naturalWidth)C.drawImage(im,i*sz-ox,j*sz-oy,sz+1,sz+1)}
+ if(!im){im=new Image;cache.set(k,im);im.onload=()=>{if(root.open)draw()};im.onerror=()=>{im.broken=true;if(root.open)draw()};im.src='https://tile.openstreetmap.org/'+k+'.png'}
+ if(im.broken)errors++;
+ if(im.naturalWidth){loadedTiles++;back.drawImage(im,i*sz-ox,j*sz-oy,sz+1,sz+1)}}
  if(cache.size>120)for(const k of cache.keys()){cache.delete(k);if(cache.size<=90)break}
- C.filter='none';C.globalAlpha=1}
- msg.textContent=(tiles?(failed?'Brak części mapy · ':''):'Schemat · ')+'Linie wg kolejności · ≈ kod pocztowy';
- const V=visible(),line=(ps,c,dash=[])=>{C.beginPath();ps.forEach(p=>C.lineTo(...p));C.lineWidth=3.5;C.strokeStyle=c;C.setLineDash(dash);C.stroke();C.setLineDash([])};
+ }
+ failed=errors>0;
+ msg.textContent=!tiles?'Schemat · ≈ kod pocztowy':failed?'Brak tła · dotknij, by ponowić':!loadedTiles?'Wczytuję ulice…':'Kolejność dostaw · ≈ kod pocztowy';
+ msg.onclick=()=>{if(failed){for(const [k,v] of cache)if(v.broken)cache.delete(k);draw()}};
+ const V=visible(),line=(ps,c,dash=[])=>{C.beginPath();ps.forEach(p=>C.lineTo(...p));C.lineJoin='round';C.lineCap='round';C.lineWidth=6;C.strokeStyle='#071122aa';C.stroke();C.lineWidth=3.5;C.strokeStyle=c;C.setLineDash(dash);C.stroke();C.setLineDash([])};
  const circle=(a,b,r,c,edge)=>{C.beginPath();C.arc(a,b,r,0,Math.PI*2);C.fillStyle=c;C.fill();C.strokeStyle=edge;C.lineWidth=2;C.stroke()};
  C.font='bold 13px system-ui';C.textAlign='center';C.textBaseline='middle';
  for(const n of drivers){
  let prev=null;for(const p of V.filter(p=>p.n===n)){
- if(prev&&prev.i+1===p.i)line([screen(prev.u),screen(p.u)],col(n),p.approx||prev.approx?[4,6]:[]);
+ if(prev&&prev.i+1===p.i)line([screen(prev.u),screen(p.u)],col(n),[]);
  prev=p}}
- if(target){let prev;for(const x of target.L){const p=points.find(p=>p.x===x);if(prev?.u&&p?.u&&(selected.includes(x)||selected.includes(prev.x)))line([screen(prev.u),screen(p.u)],'#fff',[6,5]);prev=p}}
+ if(target){let prev;for(const x of target.L){const p=points.find(p=>p.x===x);if(prev?.u&&p?.u&&(selected.includes(x)||selected.includes(prev.x)))line([screen(prev.u),screen(p.u)],col(target.n),[6,5]);prev=p}}
  hits=[];
- for(const p of V){
+ for(const p of [...V].sort((a,b)=>Number(selected.includes(b.x))-Number(selected.includes(a.x)))){
  const [a,b]=screen(p.u);if(a< -20||a>w+20||b< -20||b>h+20)continue;
- let t=hits.find(o=>Math.hypot(a-o.a,b-o.b)<28);if(!t)hits.push(t={a,b,P:[]});t.P.push(p)}
- const labels=[];
+ let t=hits.find(o=>Math.hypot(a-o.a,b-o.b)<35);if(!t)hits.push(t={a,b,P:[]});t.P.push(p)}
+ const labels=[],dense=hits.length>10;
  for(const {a,b,P} of hits){
  const p=P.find(k=>selected.includes(k.x))||P[0],pick=selected.includes(p.x),c=col(p.n);
  if(pick)circle(a,b,20,'#ffffff33','#fff');
- circle(a,b,15,pick?c:'#0d1a2c',c);C.fillStyle=pick?'#081522':'white';C.fillText(P.length>1?'×'+P.length:p.done?'✓':p.n?p.i+1:'?',a,b);
+ circle(a,b,pick?17:14,pick?c:'#0d1a2c',pick?'white':c);C.fillStyle=pick?'#081522':'white';C.fillText(P.length>1&&!pick?'×'+P.length:p.done?'✓':p.n?p.i+1:'?',a,b);
+ if(P.length>1&&!pick){
+ const routes=[...new Set(P.map(k=>col(k.n)))];
+ if(routes.length>1)routes.forEach((v,i)=>{C.beginPath();C.arc(a,b,14,i*2*Math.PI/routes.length,(i+1)*2*Math.PI/routes.length);C.strokeStyle=v;C.lineWidth=3;C.stroke()})}
  if(P.some(k=>k.e?.bad||k.e?.miss||k.far))circle(a+12,b-12,5,'#ff424f','white');
- if(P.some(k=>hasFrost(k.x))){C.fillStyle='#abeaff';C.fillText('❄',a-14,b-14)}
+ if((pick||(!dense&&P.length===1)||z>=12)&&P.some(k=>hasFrost(k.x))){C.fillStyle='#abeaff';C.fillText('❄',a-14,b-14)}
+ if(!pick&&P.length>1)continue;
  const txt=(p.approx?'≈ ':'')+(pick?name(p.x):g(p.x,'By')||'');
- if(txt.trim()&&!labels.some(l=>Math.abs(a-l[0])<100&&Math.abs(b-l[1])<42)){labels.push([a,b]);C.lineWidth=4;C.strokeStyle='#0c1929';C.strokeText(txt,a,b+26,140);C.fillStyle='white';C.fillText(txt,a,b+26,140)}}
+ if(!txt.trim()||(!pick&&labels.length>=(dense?3:6)))continue;
+ const width=Math.min(142,Math.max(48,txt.length*7+12)),X=Math.max(width/2+4,Math.min(w-width/2-4,a));
+ for(const y of [b+31,b-32]){
+ if(y<14||y>h-32||(X+width/2>w-55&&y>h-180))continue;
+ if(hits.some(t=>Math.abs(X-t.a)<width/2+18&&Math.abs(y-t.b)<29)||labels.some(l=>Math.abs(X-l.x)<(width+l.width)/2+5&&Math.abs(y-l.y)<26))continue;
+ labels.push({x:X,y,width});C.fillStyle='#061426e8';C.fillRect(X-width/2,y-11,width,22);C.fillStyle='white';C.fillText(txt,X,y,width-8);break
+ }}
  if(mode==='sim')for(const n of drivers){const path=V.filter(p=>p.n===n);let pos;
  for(const p of path){const e=p.e,arr=e.fin-e.sv;if(time<arr){if(pos&&e.tr){const k=Math.max(0,Math.min(1,(time-arr+e.wt+e.tr)/e.tr));pos=pos.map((v,i)=>v+(p.u[i]-v)*k)}break}pos=p.u}
  if(pos){const [x,y]=screen(pos);circle(x,y,10,col(n),'white');circle(x,y,4,'#102233',col(n))}}
@@ -1458,9 +1525,9 @@ function routeMap(){
  const s=stats(n,L),l=s.lim;
  return {n,L,s,delta:s.end-before.end,why:busy(n)?'Trasa w edycji':l.op?'Limit palet':l.ok?'Limit kg':''}}
  function clearPick(){target=null;selected=[];mode='';notice='';sketch=[]}
- function choose(P){if(checkChanged())return;clearPick();search=false;selected=P.map(p=>p.x);refresh();if(P.length===1&&P[0].u)[cx,cy]=P[0].u;draw()}
+ function choose(P){if(checkChanged())return;clearPick();big=false;search=false;selected=P.map(p=>p.x);refresh();if(P.length===1&&P[0].u){[cx,cy]=P[0].u;z=Math.max(z,10.5)}draw()}
  function showList(P){
- panel.replaceChildren(el('line',h('strong',{class:'wide'},'Dostawy · '+P.length),btn('Wróć',reset)));
+ panel.classList.add('detail');panel.replaceChildren(el('line',h('strong',{class:'wide'},'Dostawy · '+P.length),btn('Wróć',reset)));
  const box=el(''),input=h('input',{placeholder:'Klient, adres lub kierowca',type:'search',style:'width:100%;margin:7px 0'});
  function fill(){box.replaceChildren();for(const p of P){
  const x=p.x;if(![name(x),addr(x),lab(p.n),g(x,'Kundenummer')].join(' ').toLowerCase().includes(input.value.toLowerCase()))continue;
@@ -1470,7 +1537,7 @@ function routeMap(){
  function approve(){
  if(!target||checkChanged()||locked||LIM||DRVMODE||base!==title||!loaded)return;
  const n=target.n,src=points.filter(p=>selected.includes(p.x)),next=plan(n);
- if(!src.length||src.length!==selected.length||src.some(p=>!list(p.n).includes(p.x)||busy(p.n)||doneOf(p.x))||isOff(n)||next.why||next.L.some((x,i)=>x!==target.L[i])||JSON.stringify(next.s)!==JSON.stringify(target.s)){
+ if(!src.length||src.length!==selected.length||src.some(p=>!list(p.n).includes(p.x)||busy(p.n)||doneOf(p.x))||!planAvailable(n)||next.why||next.L.some((x,i)=>x!==target.L[i])||JSON.stringify(next.s)!==JSON.stringify(target.s)){
  notice='Plan się zmienił. Sprawdź propozycję ponownie.';target=null;refresh();return}
  for(const x of selected){detach(x);x.auto=false;x.mvTo=null;autoOnce(x,n)}
  lists[n]=next.L;openD[n]=true;SEL.n=null;SEL.ids.clear();
@@ -1486,17 +1553,22 @@ function routeMap(){
  panel.append(small(lab(n)+' po oddaniu · '+loads(b.lim)+' · '+(list(n).every(i=>selected.includes(i))?'pusta trasa':pm(b.end-a.end))+(b.bad?' · ⚠ '+b.bad:'')))}
  if(locked||P.some(a=>a.done||busy(a.n))){panel.append(el('warn','Tylko podgląd · blokada lub zakończona dostawa'));return}
  panel.append(h('strong',{},'Przenieś do'),small('Szacunek przy obecnym starcie · ⚠ poza oknem dostawy'));
- const opts=drivers.filter(n=>!sources.includes(n)&&!isOff(n)&&(!isExtra(n)||list(n).length||sources.some(src=>src&&baseOf(src)===baseOf(n)))).map(plan).sort((a,b)=>!!a.why-!!b.why||a.s.bad-b.s.bad||a.delta-b.delta);
+ const opts=drivers.filter(n=>!sources.includes(n)&&planAvailable(n)&&(!isExtra(n)||list(n).length||sources.some(src=>src&&baseOf(src)===baseOf(n)))).map(plan).sort((a,b)=>!!a.why-!!b.why||a.s.bad-b.s.bad||a.delta-b.delta);
  if(!opts.length)panel.append(small('Brak innych dostępnych tras.'));
  const foot=el('line foot'),go=btn('Potwierdź',approve,'hot wide'),buttons=[];
  function select(o){target=o;buttons.forEach(([b,n])=>b.classList.toggle('on',n===o.n));go.textContent='Przenieś → '+lab(o.n)+(o.s.bad?' ⚠':'');foot.replaceChildren(go);draw()}
  for(const o of opts){
  const b=btn(el('',el('line',dot(col(o.n)),h('span',{class:'wide'},lab(o.n)),o.why||pm(o.delta)),small(loads(o.s.lim)+' · koniec '+hmf(o.s.end)+(o.s.bad?' · ⚠ '+o.s.bad:''))),()=>select(o),'item');
  b.disabled=!!o.why;buttons.push([b,o.n]);panel.append(b)}
- panel.append(foot)
+ panel.append(foot);const best=opts.find(o=>!o.why&&!o.s.bad);if(best)select(best)
  }
  function refresh(){
- collect();target=null;panel.replaceChildren();panel.scrollTop=0;chips.replaceChildren();
+ collect();target=null;panel.replaceChildren();panel.scrollTop=0;panel.classList.toggle('detail',!!(selected.length||search||mode));panel.classList.toggle('big',big);
+ const grip=el('grip');let startY=0;
+ const expand=v=>{big=v;panel.classList.toggle('big',big);if(!selected.length&&!search)refresh();draw()};
+ grip.onpointerdown=e=>{startY=e.clientY;grip.setPointerCapture(e.pointerId)};
+ grip.onpointerup=e=>expand(Math.abs(e.clientY-startY)<12?!big:e.clientY<startY);
+ panel.append(grip);chips.replaceChildren();
  for(const n of [null,...all().filter(n=>list(n).length)]){
  const b=btn(n===null?'Wszyscy':el('',dot(col(n)),lab(n)),()=>{filter=n;reset();fit()},filter===n?'on':'');chips.append(b);if(n===filter)chips.scrollLeft=b.offsetLeft-85}
  if(notice)panel.append(el('warn',notice));
@@ -1504,7 +1576,8 @@ function routeMap(){
  else if(selected.length)detail();
  else{
  const P=points.filter(p=>filter===null||p.n===filter),missing=P.filter(p=>!p.u);
- panel.append(el('line',btn(mode==='area'?'Anuluj':'Obrys',()=>{mode=mode==='area'?'':'area';refresh()}),btn(mode==='sim'?'Zakończ':'Symulacja',()=>{mode=mode==='sim'?'':'sim';refresh()}),btn(big?'Zwiń':'Rozwiń',()=>{big=!big;panel.classList.toggle('big',big);fit()})));
+ const count=new Set(P.filter(p=>p.n).map(p=>personOf(baseOf(p.n)))).size;
+ panel.append(el('line roster',h('strong',{class:'wide'},count+' '+(count===1?'kierowca':'kierowców')),btn(mode==='area'?'Anuluj':'Obrys',()=>{mode=mode==='area'?'':'area';refresh()}),btn(mode==='sim'?'Zakończ':'Symulacja',()=>{mode=mode==='sim'?'':'sim';refresh()}),btn(big?'⌄':'⌃',()=>expand(!big))));
  if(mode==='area')panel.append(small('Obrysuj palcem punkty, które chcesz przenieść.'));
  if(mode==='sim'){
  const slider=h('input',{type:'range',min:0,max:1439,step:1,style:'width:100%;padding:0'}),txt=small('');
@@ -1513,8 +1586,12 @@ function routeMap(){
  if(!P.length)panel.append(small('Brak punktów w tym widoku.'));
  for(const n of all().filter(n=>list(n).length&&(filter===null||filter===n))){
  const s=n?stats(n,list(n)):null;
- panel.append(btn(el('line',dot(col(n)),el('wide',lab(n),small(list(n).length+' dost. '+(s?'· '+loads(s.lim):''))),s?((s.bad||s.lim.op||s.lim.ok?'⚠ ':'')+hmf(s.end)):'›'),()=>{if(filter===n)showList(P);else{filter=n;refresh();fit()}},'item'))}
- panel.append(small('× liczba dostaw w grupie · ❄ FROST · czerwony punkt = poza oknem lub odległy stop (>30 km). Ulice pobierają tło z OpenStreetMap.'))}
+ const L=s?.lim;
+ const label=h('span',{class:'label'},lab(n)),row=el('line',dot(col(n)),label,h('span',{class:'stats'},list(n).length+' dost.  ·  '+(s?L.pe+(L.lp?'/'+L.lp:'')+' pal.':'')+(s&&(s.bad||L.op||L.ok)?' ⚠':'')));
+ if(s&&(big||filter===n))row.append(small(hmf(s.end)));
+ const content=el('',row);if(s&&(big||filter===n))content.append(small(lab(n)+' · '+Math.round(L.kg)+' kg · '+s.bad+' poza oknem'));
+ panel.append(btn(content,()=>{if(filter===n)showList(P);else{filter=n;refresh();fit()}},'item'))}
+ if(big) panel.append(small('× liczba dostaw w grupie · ❄ FROST · czerwony punkt = poza oknem lub odległy stop (>30 km). Ulice pobierają tło z OpenStreetMap.'))}
  draw()}
  function zoom(v,x=W()/2,y=Hh()/2){const s=scale();z=Math.max(4,Math.min(18,v));cx+=(x-W()/2)*(1/s-1/scale());cy+=(y-Hh()/2)*(1/s-1/scale());draw()}
  tools.append(btn('+',()=>zoom(z+1)),btn('−',()=>zoom(z-1)),btn('◎',fit));
@@ -1539,6 +1616,212 @@ function routeMap(){
  const timer=setInterval(checkChanged,1800);
  refresh();fit()
 }
+// Plan comparison. Build both alternatives synchronously on detached route arrays.
+// No edit, history write, publication or change of item metadata during preview.
+let planMode='smart';
+try{if(localStorage.getItem('trasy:planMode')==='classic')planMode='classic'}catch(_){}
+function planAvailable(n){
+ const b=baseOf(n),d=personOf(b),day=vacDay();
+ return !isOff(n)&&!isOff(d)&&!(day&&vacOn(d,day))&&!lkOther(title,b)&&drvStartOf(n)==null&&!lists[n].some(doneOf)
+}
+function planStamp(){
+ return JSON.stringify([title,wd,drivers,loaded,locked,LIM,DRVMODE,stSig(),store.set,store.st,store.due,store.dfx,store.exc,store.subs,store.subu,drivers.map(n=>[planAvailable(n),startOf(n)]),pool.map(doneOf)])
+}
+function planShare(counts,n){
+ const t=Object.values(counts||{}).reduce((a,v)=>a+v,0);
+ return t?((counts[n]||0)+1)/(t+2):.5
+}
+function planPos(x){
+ const t=x.ad?.g||coordOf(x);
+ return t&&+t[0]>50&&+t[0]<61&&+t[1]>2&&+t[1]<20?t.map(Number):null
+}
+function planMeasure(n,R=lists[n]){
+ const start=startOf(n),lim=limInfo(n,R),E=etaMap(n,start,R);
+ const bad=new Set(),problems=[];
+ if(lim.op)problems.push('limit palet');
+ if(lim.ok)problems.push('limit kg');
+ let drive=0,fin=start;
+ for(const [x,v] of E){
+  const at=v.fin-v.sv,raw=x.helper?null:tmin(g(x,'SlutTidspkt.')),open=x.helper?null:tmin(g(x,'StartTidspkt.'));
+  // Explicit deadlines take priority. Do not silently drop early closing times.
+  const due=tmin(dueOf(x)),end=due??raw;
+  const from=due!=null?(fixOf(x)?due:null):v.ws??open;
+  if(v.bad||v.miss||(end!=null&&at>end)||(from!=null&&at<from))bad.add(x);
+  drive+=v.tr;fin=v.fin
+ }
+ if(bad.size)problems.push('godziny: '+bad.size);
+ if(E.ret!=null&&R.length){drive+=E.ret-fin;fin=E.ret}
+ return {start,lim,end:fin,drive,bad,problems}
+}
+function planTrial(smart,whole=false,only=null){
+ const active=drivers.filter(planAvailable),ready=new Set(active),original=lists,
+  work=Object.fromEntries(drivers.map(n=>[n,lists[n].slice()])),
+  candidates=pool.filter(x=>(!only||x===only)&&!x.helper&&!isExc(x)&&!doneOf(x)),
+  notes=new Map(),placed=new Map(),left=new Set(pool),prior=new Map();
+ for(const n of drivers)for(const x of original[n])prior.set(x,n);
+ const canMove=x=>!x.helper&&!!planPos(x)&&!x.once&&!x.onceM&&!x.cz&&!isExc(x)&&!doneOf(x);
+ if(whole&&smart)for(const n of active){
+  work[n]=work[n].filter(x=>{if(!canMove(x))return true;candidates.push(x);left.add(x);return false})
+ }
+ const eligible=active.filter(n=>!isExtra(n)||original[n].length);
+ const coord=new Map(),pos=x=>{if(!coord.has(x))coord.set(x,planPos(x));return coord.get(x)};
+ const schedule=n=>planMeasure(n);
+ const scoreHistory=(x,n)=>{
+  const e=hist[key(x)],d=baseOf(n);
+  return [planShare(e?.a,d),planShare(e?.w?.[wd],d)]
+ };
+ const urgency=x=>tmin(dueOf(x))??tmin(g(x,'SlutTidspkt.'))??1500;
+ const certainty=x=>Math.max(0,...eligible.map(n=>scoreHistory(x,n).reduce((a,b)=>a+b,0)));
+ const historyRank=new Map();
+ if(smart){
+  candidates.forEach(x=>historyRank.set(x,certainty(x)));
+  candidates.sort((a,b)=>urgency(a)-urgency(b)||historyRank.get(b)-historyRank.get(a)||qv(b,'AntalPaller')-qv(a,'AntalPaller'))
+ }
+ try{
+  lists=work;
+  if(!smart){
+   for(const x of candidates){
+    const n=sug(x);
+    if(n&&ready.has(n)){insertNear(x,n);placed.set(x,n);left.delete(x)}
+    else notes.set(x,n?'Trasa niedostępna':'Brak sugestii')
+   }
+  }else{
+   const metrics=new Map(),measure=n=>{if(!metrics.has(n))metrics.set(n,schedule(n));return metrics.get(n)};
+   const center=(v,s)=>1/(1+Math.exp(v/s));
+   for(const x of candidates){
+    const point=pos(x),votes=hist[key(x)]?.a,why=new Set(),options=[];
+    if(!point){notes.set(x,'Brak lokalizacji');continue}
+    const exact=!!(gdOf(x)||(SET().gps&&gpsOf(x))||[+g(x,'X-koordinat'),+g(x,'Y-koordinat')].some(z=>z>54&&z<58));
+    if(!exact&&!Object.keys(votes||{}).length&&!prior.has(x)){notes.set(x,'Tylko kod pocztowy, brak historii');continue}
+    const baseline=eligible.map(measure);
+    const avg=baseline.reduce((t,m)=>t+m.end,0)/Math.max(1,baseline.length);
+    const avgWork=baseline.reduce((t,m)=>t+m.end-m.start,0)/Math.max(1,baseline.length);
+    for(const n of eligible){
+     const R=work[n],prev=measure(n),L=limInfo(n,R.concat(x));
+     if(L.op||L.ok){if(L.op)why.add('palety');if(L.ok)why.add('kg');continue}
+     const [a,w]=scoreHistory(x,n),points=R.map(pos),start=depOf(baseOf(n),'s')?.g,end=depOf(baseOf(n),'e')?.g;
+     const near=points.filter(Boolean).map(p=>km(p,point)),distance=near.length?Math.min(...near):null;
+     const slots=[];
+     for(let i=0;i<=R.length;i++){
+      const p=i?points[i-1]:start,q=i<R.length?points[i]:end;
+      const delta=Math.max(0,(p?km(p,point):0)+(q?km(point,q):0)-(p&&q&&R.length?km(p,q):0));
+      slots.push({i,delta})
+     }
+     slots.sort((a,b)=>a.delta-b.delta);
+     let best=null;
+     for(const {i,delta} of slots){
+      const trial=R.slice();trial.splice(i,0,x);
+      const m=planMeasure(n,trial);
+      if(m.bad.size){why.add('godziny');continue}
+      const extra=Math.max(0,m.drive-prev.drive);
+      const finish=center(m.end-avg,32);
+      const use=Math.max(L.lp?L.pe/L.lp:0,L.lk?L.kg/L.lk:0);
+      const balance=.65*center(m.end-m.start-avgWork,28)+.35*(1-use);
+      // Amortize the first outbound and return leg over a projected load.
+      const share=R.length?1:Math.max(1,Math.min(6,Math.ceil((candidates.length-placed.size)/Math.max(1,eligible.length))));
+      const cost=.55*Math.exp(-extra/(45*share))+.45*Math.exp(-delta/(45*share));
+      const score=35*cost+25*a+15*w+15*finish+10*balance;
+      if(!best||score>best.score)best={n,i,score,extra,delta,distance,a,w,exact,m};
+      if(best&&delta>best.delta+30)break
+     }
+     if(best)options.push(best)
+    }
+    options.sort((a,b)=>b.score-a.score||a.extra-b.extra);
+    const close=options.find(o=>o.distance!=null&&o.distance<=10);
+    const win=options.find(o=>!close||o.distance==null||o.distance<=35||(o.delta<close.delta+20&&o.extra<close.extra+25));
+    if(!win){notes.set(x,why.size?'Ograniczenia: '+[...why].join(', '):'Brak dostępnej trasy');continue}
+    const remote=win.distance!=null&&win.distance>35&&(win.delta>30||win.extra>30);
+    const support=!!votes?.[baseOf(win.n)]||prior.get(x)===win.n;
+    if((remote&&(!support||win.distance>40))||(win.distance!=null&&win.distance>55&&win.delta>65)||
+       (!support&&options.length>1&&win.score-options[1].score<2&&win.distance!=null&&win.distance>25)){
+      notes.set(x,remote?'Duży objazd · sprawdź ręcznie':'Niepewne dopasowanie');continue
+    }
+    work[win.n].splice(win.i,0,x);placed.set(x,win.n);left.delete(x);
+    metrics.set(win.n,win.m);
+    for(const n of eligible)if(chainSrc(n))metrics.delete(n);
+    const e=hist[key(x)],b=baseOf(win.n);
+    notes.set(x,Math.round(win.score)+' pkt · +'+win.extra+' min jazdy · historia '+(e?.a?.[b]||0)+'× · ten dzień '+(e?.w?.[wd]?.[b]||0)+'×'+(!win.exact?' · ≈ kod pocztowy':''))
+   }
+  }
+  const totals=drivers.map(n=>({n,...schedule(n)})),nonempty=totals.filter(m=>work[m.n].length);
+  const changes=drivers.filter(n=>work[n].length!==original[n].length||work[n].some((x,i)=>x!==original[n][i]));
+  const affected=new Set(changes);
+  for(let i=0;i<drivers.length;i++){
+   const prevSize=affected.size;
+   for(const n of drivers)if(affected.has(chainSrc(n)))affected.add(n);
+   if(affected.size===prevSize)break
+  }
+  // Alerts that existed before this proposal are shown, but only new ones block it.
+  const worse=r=>{let b;try{lists=original;b=planMeasure(r.n)}finally{lists=work}
+   return [...r.bad].some(x=>!b.bad.has(x))||(r.lim.op&&(!b.lim.op||r.lim.pe>b.lim.pe))||(r.lim.ok&&(!b.lim.ok||r.lim.kg>b.lim.kg))};
+  const blocked=totals.filter(r=>r.problems.length&&affected.has(r.n)&&worse(r));
+  const rows=new Map();for(const n of drivers)work[n].forEach((x,i)=>rows.set(x,{n,i}));
+  return {work,rows,changes,placed,notes,rest:[...left],totals:nonempty,blocked,
+   end:nonempty.length?hmf(Math.max(...nonempty.map(m=>m.end))):'—',
+   drive:nonempty.reduce((v,m)=>v+m.drive,0),unassigned:[...left].filter(x=>!x.helper).length}
+ }finally{lists=original}
+}
+function planCompare(whole=false,only=null){
+ if(!loaded||LIM||DRVMODE||document.getElementById('plan101'))return;
+ const startTitle=title,dialog=h('dialog',{id:'plan101','aria-label':'Porównanie tras'}),
+  box=(cl,...c)=>h('div',{class:cl},...c),btn=(s,fn,cl='')=>h('button',{type:'button',class:'keep '+cl,onclick:fn},s),
+  exit=()=>dialog.close(),txt=x=>x.helper?x.label:g(x,'Leveringsnavn')||g(x,'Leveringsadresse'),
+  dest=r=>r?dLab(r.n)+' · '+(r.i+1):'Nieprzypisane';
+ let classic,smart,stamp,refs,chosen=planMode;
+ function current(){return chosen==='smart'?smart:classic}
+ function apply(){
+  if(!loaded||locked||LIM||DRVMODE||title!==startTitle){exit();return}
+  if(stamp!==planStamp()||refs.some(([x,n,i])=>(n?lists[n]:pool)?.[i]!==x)){exit();toast('Plan się zmienił. Porównaj ponownie.',6000);return}
+  const p=current();
+  if(p.blocked.length||!p.changes.length||p.changes.some(n=>!planAvailable(n)))return;
+  const again=planTrial(chosen==='smart',whole,only);
+  if(again.blocked.length||drivers.some(n=>again.work[n].length!==p.work[n].length||again.work[n].some((x,i)=>x!==p.work[n][i]))){exit();toast('Zmieniły się propozycje. Porównaj ponownie.',6000);return}
+  for(const [x,n] of p.placed){x.auto=chosen==='smart'?'h':false;x.mvTo=null}
+  for(const n of p.changes)lists[n]=p.work[n];
+  pool=p.rest;SEL.n=null;SEL.ids.clear();undoM=null;exit();render();toast('Zastosowano plan · pozostało: '+p.unassigned,5000)
+ }
+ function compute(){
+  stamp=planStamp();refs=[...pool.map((x,i)=>[x,'',i]),...drivers.flatMap(n=>lists[n].map((x,i)=>[x,n,i]))];
+  classic=planTrial(false,whole,only);smart=planTrial(true,whole,only);paint()
+ }
+ function paint(){
+  const p=current(),summary=box('plGrid'),head=box('plRow',h('strong',{},'Porównaj trasy'),btn('Zamknij',exit));
+  dialog.replaceChildren(head);
+  if(!only){
+   dialog.append(btn(whole?'Zakres: cały plan ⇄':'Zakres: nieprzypisane ⇄',()=>{whole=!whole;compute()},'plWide'),
+    box('plSub',whole?'Nowy plan może zmienić ręczne przypisania i kolejność. Klasyczny zachowa obecny układ i uzupełni wolne punkty.':'Oba warianty zachowują obecne trasy i dodają tylko nieprzypisane dostawy.'))
+  }
+  for(const [mode,label,r] of [['classic','Klasyczny',classic],['smart','Nowy · 10.1',smart]]){
+   const b=btn(label,()=>{chosen=planMode=mode;try{localStorage.setItem('trasy:planMode',mode)}catch(_){}paint()},mode===chosen?'plActive':'');
+   b.setAttribute('aria-pressed',String(mode===chosen));
+   b.append(box('plSub','Bez trasy: '+r.unassigned),box('plSub','Jazda: '+r.drive+' min'),box('plSub','Koniec: '+r.end),box('plSub','Trasy z alertem: '+r.totals.filter(t=>t.problems.length).length));summary.append(b)
+  }
+  dialog.append(summary,box('plSub','Szacunki przy obecnych startach. Porównaj liczbę dostaw przed oceną czasu. Limity z ustawień, brak limitu = bez kontroli.'))
+  const details=h('details',{},h('summary',{},'Jak liczone są punkty?'),box('plSub','35% dodatkowa droga i czas jazdy · 25% historia · 15% ten dzień tygodnia · 15% koniec · 10% obciążenie. Odległości z pozycji GPS lub przybliżenia, bez nawigacji drogowej. Rozpoczęte i zablokowane trasy pozostają bez zmian.'))
+  dialog.append(details);
+  for(const m of p.totals){
+   const l=m.lim;
+   dialog.append(box('plRow',h('b',{},dLab(m.n)),box('plSub',p.work[m.n].length+' dost. · '+l.pe+(l.lp?'/'+l.lp:'')+' pal. · '+Math.round(l.kg)+(l.lk?'/'+l.lk:'')+' kg · '+hmf(m.end))));
+   if(m.problems.length)dialog.append(box('plWarning',m.problems.join(' · ')))
+  }
+  const items=only?[only]:[...pool,...(whole?drivers.flatMap(n=>lists[n]):[])],diff=items.filter(x=>dest(classic.rows.get(x))!==dest(smart.rows.get(x)));
+  dialog.append(h('h3',{},'Różnice: '+diff.length),box('plSub','Klasyczny → Nowy · numer oznacza kolejność dostawy. Punkty dotyczą nowego algorytmu.'));
+  if(whole&&chosen==='smart'){
+   const freed=items.filter(x=>!pool.includes(x)&&!smart.rows.has(x));
+   if(freed.length)dialog.append(box('plWarning','Wrócą do nieprzypisanych ('+freed.length+'): '+freed.map(txt).join(', ')))
+  }
+  const other=h('details',{},h('summary',{},'Pozostałe punkty ('+(items.length-diff.length)+')'));
+  const changed=new Set(diff);
+  for(const x of items){
+   const row=box('plStop',h('b',{},txt(x)),box('plSub',g(x,'Leveringsadresse')+' '+g(x,'By')),box('',dest(classic.rows.get(x))+' → '+dest(smart.rows.get(x))),box('plSub',smart.notes.get(x)||'Bez ponownego planowania'));
+   (changed.has(x)||only?dialog:other).append(row)
+  }
+  if(!only)dialog.append(other);
+  const disabled=locked||p.blocked.length||!p.changes.length;
+  const ok=btn(chosen==='smart'?'Zastosuj nowy':'Zastosuj klasyczny',apply,'plActive');ok.disabled=!!disabled;
+  dialog.append(box('plBottom',box('plWarning',locked?'Plan zablokowany':p.blocked.length?'Przekroczony limit lub godziny na trasie: '+p.blocked.map(m=>dLab(m.n)).join(', '):!p.changes.length?'Brak zmian':p.unassigned?'Pozostanie bez trasy: '+p.unassigned:''),box('plRow',btn('Anuluj',exit),ok)));
+  dialog.scrollTop=0
+ }
+ compute();document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()
+}
 </script></body></html>
-
-</body></html>
