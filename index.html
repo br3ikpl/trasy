@@ -142,7 +142,7 @@ button.p{color:var(--onac)}button.on{background:var(--soft);border-color:var(--s
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.27-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.28-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -374,7 +374,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.27-fb';
+const APPV='v10.28-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -1033,13 +1033,21 @@ const DEPG=[55.7316,12.3633];
 function gdOf(it){if(!it||it.helper)return null;const c=(store.cust||{})[norm(g(it,'Leveringsnavn'))+'|'+norm(g(it,'Leveringsadresse'))];return c&&c.gd&&c.gd.length==2?c.gd:null}
 function geoOf(x){if(x.it&&x.it.helper){const ad=x.it.ad;return ad&&ad.g?ad.g:geoPlan(x.it)}{const d=gdOf(x.it);if(d)return d}const c=x.k&&store.cust&&store.cust[x.k];if(c&&c.g)return c.g;const la=+g(x.it,'Y-koordinat'),lo=+g(x.it,'X-koordinat');return la>50&&lo>5?[la,lo]:x.it?geoPlan(x.it):null}
 function km(a,c){const la=(a[0]+c[0])/2*Math.PI/180;return Math.hypot((a[0]-c[0])*111,(a[1]-c[1])*111*Math.cos(la))}
+// First-time customer on this route: where it is on the way; when both ways are similar, on the way back (at night most places are closed).
+let NEWS={on:1,det:.1,late:1,mix:.2,nt:4,all:1};
+function insNew(R,u,W,n){const gu=geoOf(u)||(u.it&&planPos(u.it));if(!gu||!u.k)return -1;const G=R.map(x=>geoOf(x)||planPos(x.it)),N=R.length;let best=-1,bv=-1e18;
+// Never delivered before and no hours known: not before 6:00, unless the route leaves no choice.
+const nw=NEWS.nt&&!hist[u.k]&&!tmin(g(u.it,'StartTidspkt.'))&&!dueOf(u.it),st=nw?startOf(n):0,ar=nw?(()=>{const E=[...etaMap(n,st,R.map(x=>x.it)).values()].map(v=>v.fin);return p=>{const q=p?G[p-1]:DEPG;return(p?E[p-1]:st)+(q?driveMin0(q,gu):0)}})():null;
+for(let p=0;p<=N;p++){let v=ar&&ar(p)<360?-NEWS.nt:0;for(let j=0;j<N;j++){const k=R[j].k;if(!k)continue;const x=W.get(k)?.get(u.k)||0,y=W.get(u.k)?.get(k)||0;let f=0;if(NEWS.mix&&hist[u.k]&&hist[k])f=Math.max(-1,Math.min(1,3*(hFo(u)-hFo(R[j]))))*NEWS.mix;v+=(j<p?x-y+f:y-x-f)/(x+y+1)}
+const pv=p?G[p-1]:DEPG,nx=p<N?G[p]:DEPG;if(!pv||!nx)continue;v-=NEWS.det*(km(pv,gu)+km(gu,nx)-km(pv,nx));v+=NEWS.late*p/Math.max(1,N);if(v>=bv-1e-9){bv=v;best=p}}return best}
 function insBest(R,u,P){const gu=geoOf(u);let best=R.length,bv=-1e18;for(let p=0;p<=R.length;p++){let v=0;for(let j=0;j<R.length;j++)v+=j<p?P(R[j],u):P(u,R[j]);
 if(gu){const pv=p>0?geoOf(R[p-1]):DEPG,nx=p<R.length?geoOf(R[p]):null;let det=0;if(pv&&nx)det=km(pv,gu)+km(gu,nx)-km(pv,nx);else if(pv)det=km(pv,gu);v-=.2*det}if(v>bv+1e-9){bv=v;best=p}}return best}
 function bordaB(A,P){A=A.slice();A.forEach(a=>{a.s=0;A.forEach(c=>{if(c!==a)a.s+=P(a,c)})});A.sort((a,c)=>c.s-a.s);
 for(let t=0;t<A.length;t++){let ch=false;for(let i=0;i<A.length-1;i++)if(P(A[i],A[i+1])<.5){const z=A[i];A[i]=A[i+1];A[i+1]=z;ch=true}if(!ch)break}return A}
 function orderItems(items,n){if(items.length<2)return items.slice();const A=items.map(it=>({it,k:it.helper?null:key(it)}));const D=hOrderData(A.filter(x=>x.k).map(x=>x.k),n),P=mkP(D.W);
 const K=A.filter(x=>x.k&&D.kn.has(x.k)),U=A.filter(x=>!(x.k&&D.kn.has(x.k)));const R=bordaB(K,P);
-U.sort((a,c)=>hFo(a)-hFo(c)).forEach(u=>R.splice(insBest(R,u,P),0,u));return R.map(x=>x.it)}
+U.sort((a,c)=>hFo(a)-hFo(c)).forEach(u=>{const q=NEWS.on&&R.length?insNew(R,u,D.W,n):-1;R.splice(q>=0?q:insBest(R,u,P),0,u)});
+if(NEWS.on&&(U.length>1||NEWS.all))for(let t=0;t<2;t++)for(const u of NEWS.all?R.slice():U){const i=R.indexOf(u);R.splice(i,1);const q=insNew(R,u,D.W,n);R.splice(q>=0?q:i,0,u)}return R.map(x=>x.it)}
 function insIdxH(it,n){const L=lists[n],k=key(it);const D=hOrderData(L.filter(x=>!x.helper).map(key).concat([k]),n),W=D.W;if(!W.has(k)&&![...W.values()].some(m=>m.has(k)))return -1;
 const A=L.map(x=>({it:x,k:x.helper?null:key(x)}));return insBest(A,{it,k},mkP(W))}
 function sortHist(n){commitActive();const L=lists[n];if(L.length<2)return;const m=L.filter(x=>!x.helper).length;let j=0;L.forEach(x=>{if(!x.helper){x.o=m>1?j/(m-1):.5;j++}});
