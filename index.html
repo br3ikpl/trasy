@@ -28,7 +28,7 @@ button.s{padding:5px 9px;font-size:13px}
 .b.w{border-color:var(--wa);color:var(--wa)}
 .b.a{border-color:var(--ac);color:var(--ac)}
 .nm{font-weight:600;flex:1}button:disabled,select:disabled,input:disabled{opacity:.45}.locked .hd,.lkd .hd{opacity:.3}a.mp{color:var(--ac);text-decoration:none}.tbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 10px}.tbar button{width:100%;margin:0!important;font-size:13.5px!important;padding:10px 6px!important;white-space:normal;line-height:1.2;min-height:44px;min-width:0}.tbar button:last-child:nth-child(odd){grid-column:1/-1}.rowx{flex-wrap:wrap!important;gap:6px!important}.rowx button{font-size:12.5px!important;padding:8px 8px!important;white-space:nowrap;min-width:0}.card.dh{padding:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;min-height:46px;margin:8px 0 4px;user-select:none}.dh.open{border-color:var(--ac)}.dh .ar{width:16px}a.mp.s{display:inline-block;padding:6px 10px;border:1px solid var(--bd);border-radius:8px}a.mp:hover{text-decoration:underline}.hp{border-style:dashed}
-.top{display:flex;align-items:center;gap:6px}.top.tp{align-items:flex-start}.top.tp .nm{padding-top:2px}.card.hr .top,.card.hr>.mu{padding-right:82px}.rt{position:absolute;top:8px;right:70px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;width:74px}.rt select{padding:3px 2px;font-size:12.5px;width:74px;min-width:0}.rt .b{white-space:nowrap;font-size:12px;padding:2px 6px}.top .nm{min-width:0;overflow-wrap:break-word}
+.top{display:flex;align-items:center;gap:6px}.top.tp{align-items:flex-start}.top.tp .nm{padding-top:2px}.card.hr .top{padding-right:82px}.card.hr>.mu{padding-right:116px}.rt{position:absolute;top:8px;right:70px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;width:74px}.rt select{padding:3px 2px;font-size:12.5px;width:74px;min-width:0}.rt .b{white-space:nowrap;font-size:12px;padding:2px 6px}.top .nm{min-width:0;overflow-wrap:break-word}
 .hd{position:absolute;top:0;right:0;bottom:0;width:62px;display:flex;align-items:center;justify-content:center;font-size:34px;line-height:1;color:var(--mu);background:var(--bg);border-left:1px solid var(--bd);border-radius:0 12px 12px 0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .flash{outline:3px solid var(--ac)!important;outline-offset:2px;transition:outline-color .6s}
 .sg{display:flex;flex-direction:column;gap:4px;margin-top:6px}.sgi{text-align:left;padding:8px 10px;font-size:14px;width:100%}
@@ -142,7 +142,7 @@ button.p{color:var(--onac)}button.on{background:var(--soft);border-color:var(--s
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.38-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.39-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -399,7 +399,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.38-fb';
+const APPV='v10.39-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -2018,7 +2018,9 @@ function planMeasure(n,R=lists[n]){
    uneven days and departures from habit get smaller. Keeps far-apart areas off one route. */
 // Order of stops: usual order, driving, waiting at closed doors and lateness weighed together, in minutes.
 // A clear habit (same driver and weekday, several times) outweighs a detour; a weak one does not.
-let ORD={l:20,k:3,f:.5,nt:80,mx:240};
+// First address goes after the second one: always, or on one weekday.
+const AFTER=[['ørestads boulevard 49','finsensvej 54'],['buddingevej 272','nørrebrogade 224',2],['nærum hovedgade 70','buddingevej 272',2],['nærum hovedgade 70','nørrebrogade 224',2],['humlebæk strandvej 52','nærum hovedgade 70',2],['frederiksværksgade 119','nærum hovedgade 70',2],['torvet 45','nærum hovedgade 70',2]],aft=(x,y)=>{const a=norm(g(x,'Leveringsadresse')),b=norm(g(y,'Leveringsadresse'));return AFTER.some(t=>(t[2]==null||t[2]===wd)&&a.startsWith(t[0])&&b.startsWith(t[1]))};
+let ORD={e:1,hu:8,hp:40,l:45,k:3,f:.5,nt:80,mx:240};
 function planOrder(n,R){
  if(R.length<2)return R;const free=R.filter(x=>!x.helper),HL=[];R.forEach((x,i)=>{if(x.helper)HL.push([i,x])});
  const N=free.length,put=L=>{L=L.slice();HL.forEach(([i,x])=>L.splice(Math.min(i,L.length),0,x));return L};if(N<2)return R;
@@ -2027,7 +2029,10 @@ function planOrder(n,R){
  const win=free.map(x=>{const d=tmin(dueOf(x));if(d!=null)return[fixOf(x)?d:null,d];if(io)return[null,null];let a=tmin(winS(x)),b=tmin(winE(x));if(b!=null&&b<=ig&&!(ownWin(x)||[])[1]){b=null;if(!(ownWin(x)||[])[0])a=null};return[a,b]});
  const K=free.map(key),F=K.map(k=>{const e=hist[k];return e&&e.r[1]?e.r[0]/e.r[1]:null}),Q=hOrderData(K,n).W;
  const neu=free.map((x,i)=>!hist[K[i]]&&win[i][0]==null&&win[i][1]==null);
- const pen=K.map((a,i)=>K.map((c,j)=>{if(i===j||a===c)return 0;const u=Q.get(a)?.get(c)||0,v=Q.get(c)?.get(a)||0,f=F[i]==null||F[j]==null?0:Math.max(-1,Math.min(1,3*(F[j]-F[i])))*ORD.f;return-ORD.l*(u-v+f)/(u+v+ORD.k)/2}));
+ const pen=K.map((a,i)=>K.map((c,j)=>{if(i===j||a===c)return 0;const u=Q.get(a)?.get(c)||0,v=Q.get(c)?.get(a)||0,f=F[i]==null||F[j]==null?0:Math.max(-1,Math.min(1,3*(F[j]-F[i])))*ORD.f;const q=(u-v+f)/(u+v+ORD.k);
+  // Unclear habits hardly count, clear ones do; an order that never changed is close to a rule.
+  let P=ORD.l*q*Math.pow(Math.abs(q),ORD.e);if(u>=ORD.hu&&v<.05*u)P+=ORD.hp;else if(v>=ORD.hu&&u<.05*v)P-=ORD.hp;
+  if(aft(free[i],free[j]))P-=300;else if(aft(free[j],free[i]))P+=300;return-P/2}));
  // A later start is better than driving in circles until the doors open (not when the start time is set by hand).
  const man=tmin(((store.st||{})[sid(title)]||{})[n])!=null&&!isAuto(n)||drvStartOf(n)!=null||!!chainSrc(n),late=man?[0]:[0].concat(win.some(w=>w[0]!=null)?[30,60,90,120,180,240]:[],free.some(x=>dueOf(x))?[-30,-60]:[]);
  const fst=free.map(isFirst),hp=o=>{let t=0;for(let i=1;i<N;i++)if(fst[o[i]]&&!fst[o[i-1]])t+=400;for(let i=0;i<N;i++){const p=pen[o[i]];for(let j=i+1;j<N;j++)t+=p[o[j]]}return t};
@@ -2135,6 +2140,10 @@ function planRefine(work,eligible,placed,left,cands,pos,share,ok){
  for(const n of extras){const b=baseOf(n);if(work[n].length&&work[b]&&!work[b].length&&eligible.includes(b)){work[b]=work[n];work[n]=[];for(const x of work[b])if(placed.has(x))placed.set(x,b)}}
  return moves}
 function planTrial(smart,whole=false,only=null){
+ // Planning a whole day again: what the app itself saved for this day must not teach it.
+ const id=sid(title),own=smart&&whole&&(store.src||{})[id];if(!own)return planTrial1(smart,whole,only);
+ try{delete store.src[id];rebuild();return planTrial1(smart,whole,only)}finally{store.src[id]=own;rebuild()}}
+function planTrial1(smart,whole=false,only=null){
  const p=planTrial0(smart,whole,only),two=q=>drivers.filter(n=>isExtra(n)&&q.work[n].length).length,k=two(p);
  if(!smart||!whole||!k||dayPal()>bigDay()||![...p.rows.keys()].some(x=>!x.helper&&(dayRow(x)||[])[5]))return p;
  // First try to avoid the second trip with the usual driver, then with the second choice.
@@ -2243,10 +2252,11 @@ function planTrial0(smart,whole=false,only=null){
    }
   }
   if(smart){const was=new Map(placed);planRefine(work,eligible.concat(active.filter(n=>isExtra(n)&&!eligible.includes(n)&&eligible.includes(baseOf(n))&&limInfo(n,[]).lp)),placed,left,candidates,pos,scoreHistory,x=>hasExact(x)||!!geoPlan(x)||!!Object.keys(hist[key(x)]?.a||{}).length);for(const [x,n] of placed)if(was.get(x)!==n){const e=hist[key(x)],b=baseOf(n);notes.set(x,'Bliżej tej trasy · historia '+(e?.a?.[b]||0)+'× · ten dzień '+(e?.w?.[wd]?.[b]||0)+'×')}}
-  // Whole plan: every new route in the usual order. New stops only: they go to their usual spot, the rest stays.
+  // Whole plan: every new route in the usual order; a stop tied to its driver (today only, exception, split) is tied to him, not to its position. New stops only: they go to their usual spot, the rest stays.
   if(smart)for(const n of active){const R=work[n];if(!R.some(x=>placed.has(x)))continue;
-   if(R.every(x=>placed.has(x)||x.helper))work[n]=planOrder(n,R);
-   else{const N=R.filter(x=>placed.has(x)&&!original[n].includes(x));if(!N.length)continue;const b0=schedule(n).bad.size;work[n]=R.filter(x=>!N.includes(x));for(const x of orderItems(N,n))insertNear(x,n);if(schedule(n).bad.size>b0)work[n]=R}}
+   if(whole||R.every(x=>placed.has(x)||x.helper))work[n]=planOrder(n,R);
+   else{const N=R.filter(x=>placed.has(x)&&!original[n].includes(x));if(!N.length)continue;const b0=schedule(n).bad.size;work[n]=R.filter(x=>!N.includes(x));for(const x of orderItems(N,n))insertNear(x,n);if(schedule(n).bad.size>b0)work[n]=R;
+    const T=work[n];for(const x of N)for(const y of T.slice()){const i=T.indexOf(x),j=T.indexOf(y);if(aft(x,y)&&i<j){T.splice(i,1);T.splice(T.indexOf(y)+1,0,x)}else if(aft(y,x)&&j<i){T.splice(i,1);T.splice(j,0,x)}}}}
   const totals=drivers.map(n=>({n,...schedule(n)})),nonempty=totals.filter(m=>work[m.n].length);
   const changes=drivers.filter(n=>work[n].length!==original[n].length||work[n].some((x,i)=>x!==original[n][i]));
   const affected=new Set(changes);
