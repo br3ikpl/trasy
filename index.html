@@ -142,7 +142,7 @@ button.p{color:var(--onac)}button.on{background:var(--soft);border-color:var(--s
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.50-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.51-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -403,7 +403,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.50-fb';
+const APPV='v10.51-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -1136,7 +1136,8 @@ function hOrderData(keys,n){const ks=new Set(keys),W=new Map(),kn=new Set(),b=ba
 const add=(a,c,w)=>{let m=W.get(a);if(!m){m=new Map();W.set(a,m)}m.set(c,(m.get(c)||0)+w)};
 for(const id in store.src){const s=store.src[id];if(!s||!s.r)continue;let age=1;const m=/^(\d{2})(\d{2})(\d{2})/.exec(id);if(m){const t=Date.UTC(2000+ +m[1],+m[2]-1,+m[3]),dd=(now-t)/864e5;if(dd>=0)age=Math.pow(.5,dd/90)}
 const by={};for(const r of s.r){if(!ks.has(r[0]))continue;(by[r[1]]=by[r[1]]||[]).push(r)}
-for(const d in by){const R=by[d];const sw=s.w===wd,sd=baseOf(d)===b;if(sw&&sd)R.forEach(r=>kn.add(r[0]));if(R.length<2)continue;R.sort((x,y)=>x[2]-y[2]);const w=(sw&&sd?4:sw?1:sd?1.5:.5)*age*dayW(s);
+for(const d in by){const R=by[d];const sw=s.w===wd,sd=baseOf(d)===b;if(sw&&sd)R.forEach(r=>kn.add(r[0]));if(R.length<2)continue;R.sort((x,y)=>x[2]-y[2]);// Old routes made of the same stops as today count most; mixing different kinds of days gives a route nobody would drive.
+const w=(sw&&sd?4:sw?1:sd?1.5:.5)*age*dayW(s)*(ORD.sm?Math.pow(new Set(R.map(r=>r[0])).size/ks.size,ORD.sm)*ORD.sk:1);
 for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++)if(R[i][0]!==R[j][0])add(R[i][0],R[j][0],w)}}
 for(const id in store.dpref||{}){const q=id.split('\u0001');if(!ks.has(q[0])||!ks.has(q[1]))continue;const e=store.dpref[id];kn.add(q[0]);kn.add(q[1]);add(q[0],q[1],3*Math.min(e.n||1,5)*Math.pow(.5,(now-(e.t||now))/864e5/90))}return{W,kn}}
 const hFo=x=>{if(x.it.o!=null)return x.it.o;const e=x.k&&hist[x.k];return e&&e.r[1]?e.r[0]/e.r[1]:.5};
@@ -1168,11 +1169,13 @@ const hSig=it=>[winS(it),winE(it),dueOf(it),fixOf(it)?1:0].join('|');
 function staleTrack(){for(const n of drivers){const o=HSG[n],m={t:title,h:{}};for(const x of lists[n])if(!x.helper)m.h[x.id]=hSig(x);
  if(!o||o.t!==title||!lists[n].length){delete STALE[n];if(!o||o.t!==title)delete RCU[n]}else for(const k in m.h)if(o.h[k]!=null&&o.h[k]!==m.h[k]){STALE[n]=1;delete RCU[n]}
  HSG[n]=m}}
+// What the app itself saved for this day must not teach it (it would confirm its own mistakes).
+function noOwn(f){const id=sid(title),own=(store.src||{})[id];if(!own)return f();try{delete store.src[id];rebuild();return f()}finally{store.src[id]=own;rebuild()}}
 function recalc(n){commitActive();const L=lists[n];if(L.length<2)return;
  if(L.some(x=>doneOf(x))){toast('Kierowca już jeździ tą trasą, więc jej nie przeliczam.',6000);return}
  // New customers the planner already has at night (waiting left out) may stay there.
  let night;try{noOpen=true;night=new Set([...etaMap(n)].filter(([,v])=>tmin(v.eta)<360).map(([x])=>x))}finally{noOpen=false}
- const old=L.slice(),R=planOrder(n,L,night);let moved=0;R.forEach((x,i)=>{if(x!==old[i])moved++});delete STALE[n];
+ const old=L.slice(),R=noOwn(()=>planOrder(n,L,night));let moved=0;R.forEach((x,i)=>{if(x!==old[i])moved++});delete STALE[n];
  if(!moved){RCU[n]=null;toast('Sprawdziłem: obecna kolejność pasuje do tych godzin.',5000);render();return}
  lists[n]=R;RCU[n]=old;const late=()=>[...etaMap(n).values()].filter(v=>v.bad||v.miss).length;if(isAuto(n))autoStart(n,true);else render();const b=late();
  toast('Przeliczono trasę: '+dLab(n)+'.'+(b?' Poza godzinami: '+b+'.':''),5000)}
@@ -2072,12 +2075,12 @@ function planMeasure(n,R=lists[n]){
 // A clear habit (same driver and weekday, several times) outweighs a detour; a weak one does not.
 // First address goes after the second one: always, or on one weekday.
 const AFTER=[['ørestads boulevard 49','finsensvej 54'],['buddingevej 272','nørrebrogade 224',2],['nærum hovedgade 70','buddingevej 272',2],['nærum hovedgade 70','nørrebrogade 224',2],['humlebæk strandvej 52','nærum hovedgade 70',2],['frederiksværksgade 119','nærum hovedgade 70',2],['torvet 45','nærum hovedgade 70',2]],aft=(x,y)=>{const a=norm(g(x,'Leveringsadresse')),b=norm(g(y,'Leveringsadresse'));return AFTER.some(t=>(t[2]==null||t[2]===wd)&&a.startsWith(t[0])&&b.startsWith(t[1]))};
-let ORD={e:1,hu:8,hp:40,l:45,k:3,f:.5,nt:80,mx:240,xf:60,xm:6,us:.2};
+let ORD={e:1,hu:8,hp:40,l:45,k:3,f:.5,nt:80,mx:240,xf:60,xm:6,us:.2,dk:2,sm:2,sk:2};
 function planOrder(n,R,night){
  if(R.length<2)return R;const free=R.filter(x=>!x.helper),HL=[];R.forEach((x,i)=>{if(x.helper)HL.push([i,x])});
  const N=free.length,put=L=>{L=L.slice();HL.forEach(([i,x])=>L.splice(Math.min(i,L.length),0,x));return L};if(N<2)return R;
  const S=SET(),W=free.map(x=>planPos(x)),A=depOf(baseOf(n),'s')?.g||null,E=depOf(baseOf(n),'e')?.g||null,leg=(a,b)=>!a||!b||a===b?0:driveMin0(a,b),
-  D=W.map(a=>W.map(b=>leg(a,b))),D0=W.map(a=>leg(A,a)),D9=W.map(a=>leg(a,E)),st=startOf(n),ig=tmin(S.t)??360,sv=free.map(x=>svcOf(x)),io=ioOf(n);
+  D=W.map(a=>W.map(b=>leg(a,b))),D0=W.map(a=>leg(A,a)),D9=W.map(a=>leg(a,E)),st=startOf(n),ig=tmin(S.t)??360,DF=dmOf(personOf(baseOf(n))),sv=free.map(x=>+x.svc>0?svcOf(x):svcOf(x)*DF.sv),io=ioOf(n);
  const win=free.map(x=>{const d=tmin(dueOf(x));if(d!=null)return[fixOf(x)?d:null,d];if(io)return ownT(x);let a=tmin(winS(x)),b=tmin(winE(x));if(b!=null&&b<=ig&&!(ownWin(x)||[])[1]){b=null;if(!(ownWin(x)||[])[0])a=null};return[a,b]});
  const K=free.map(key),F=K.map(k=>{const e=hist[k];return e&&e.r[1]?e.r[0]/e.r[1]:null}),Q=hOrderData(K,n).W;
  const neu=free.map((x,i)=>!(night&&night.has(x))&&!hist[K[i]]&&win[i][0]==null&&win[i][1]==null);
@@ -2086,15 +2089,15 @@ function planOrder(n,R,night){
  const pen=K.map((a,i)=>K.map((c,j)=>{if(i===j||a===c)return 0;const u=Q.get(a)?.get(c)||0,v=Q.get(c)?.get(a)||0,f=F[i]==null||F[j]==null?0:Math.max(-1,Math.min(1,3*(F[j]-F[i])))*ORD.f;const q=(u-v+f)/(u+v+ORD.k);
   // Unclear habits hardly count, clear ones do; an order that never changed is close to a rule.
   let P=ORD.l*q*Math.pow(Math.abs(q),ORD.e);if(sml[i]||sml[j])P=0;else if(u>=ORD.hu&&v<.05*u)P+=ORD.hp;else if(v>=ORD.hu&&u<.05*v)P-=ORD.hp;
-  if(aft(free[i],free[j]))P-=300;else if(aft(free[j],free[i]))P+=300;return-P/2}));
+  if(aft(free[i],free[j]))P-=900;else if(aft(free[j],free[i]))P+=900;return-P/2}));
  // A later start is better than driving in circles until the doors open (not when the start time is set by hand).
  const man=tmin(((store.st||{})[sid(title)]||{})[n])!=null&&!isAuto(n)||drvStartOf(n)!=null||!!chainSrc(n),late=man?[0]:[0].concat(win.some(w=>w[0]!=null)?[30,60,90,120,180,240]:[],free.some(x=>dueOf(x))?[-30,-60]:[]);
- const fst=free.map(isFirst),hp=o=>{let t=0;for(let i=1;i<N;i++)if(fst[o[i]]&&!fst[o[i-1]])t+=400;for(let i=0;i<N;i++){const p=pen[o[i]];for(let j=i+1;j<N;j++)t+=p[o[j]]}return t};
+ const fst=free.map(isFirst),hp=o=>{let t=0;for(let i=1;i<N;i++)if(fst[o[i]]&&!fst[o[i-1]])t+=1200;for(let i=0;i<N;i++){const p=pen[o[i]];for(let j=i+1;j<N;j++)t+=p[o[j]]}return t};
  const cost=o=>{let m=1e9;for(const u of late)m=Math.min(m,(u<0?-.4*u:.2*u+ORD.us*Math.max(0,u-60))+run1(o,st+u));return m+hp(o)};
- const run1=(o,c)=>{let t=0;for(let i=0;i<N;i++){const x=o[i],d=i?D[o[i-1]][x]:D0[x],[a,b]=win[x];t+=d;c+=d;
+ const run1=(o,c)=>{let t=0;for(let i=0;i<N;i++){const x=o[i],d=i?D[o[i-1]][x]:D0[x],[a,b]=win[x];t+=ORD.dk*d;c+=d*DF.dr;
    if(a!=null&&c<a){if(wt[x]){t+=.4*(a-c);c=a}else t+=20}
    if(b!=null&&c>b)t+=ex[x]?(c-b>5?ORD.xf:0)+Math.min(2*ORD.mx,ORD.xm*(c-b)):15+Math.min(ORD.mx,2.5*(c-b));if(neu[x]&&c<360)t+=ORD.nt;c+=sv[x]}
-  return t+D9[o[N-1]]};
+  return t+ORD.dk*D9[o[N-1]]};
  const end=Date.now()+700,run=o=>{let c=cost(o),go=true;while(go&&Date.now()<end){go=false;let bo=null,bc=c-.01;
    for(let k=1;k<=3;k++)for(let i=0;i+k<=N;i++){const seg=o.slice(i,i+k),rest=o.slice(0,i).concat(o.slice(i+k));
     for(let j=0;j<=rest.length;j++)for(const q of k>1?[seg,seg.slice().reverse()]:[seg]){const T=rest.slice(0,j).concat(q,rest.slice(j)),v=cost(T);if(v<bc){bc=v;bo=T}}}
