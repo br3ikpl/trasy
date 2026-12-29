@@ -142,7 +142,7 @@ button.p{color:var(--onac)}button.on{background:var(--soft);border-color:var(--s
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.51-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.52-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -403,7 +403,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.51-fb';
+const APPV='v10.52-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -854,7 +854,15 @@ return h('div',{class:'row',style:'align-items:center;margin:6px 0'},h('b',{},'�
 function dmOf(b){const o=((SET().dm||{})[b])||{};return{dr:+o.dr>0?+o.dr:1,sv:+o.sv>0?+o.sv:1}}
 function dsoOf(b){const z=new Date(),d=z.getFullYear()*10000+(z.getMonth()+1)*100+z.getDate();if(d<DSFROM)return 0;return +((SET().dso||{})[b])||0}
 function driveMin(a,b,t){return driveMin0(a,b)*tfMul(a,b,t,SET().tf)}
-function driveMin0(a,b){const R=6371,rd=Math.PI/180,dl=(b[0]-a[0])*rd,dn=(b[1]-a[1])*rd,q=Math.sin(dl/2)**2+Math.cos(a[0]*rd)*Math.cos(b[0]*rd)*Math.sin(dn/2)**2,km=2*R*Math.asin(Math.sqrt(q))*1.3,sp=km<20?35:km<60?55:75;return Math.max(3,km/sp*60)*((+SET().tv)>=0?(+SET().tv)/100:1)}
+// Water is in the way: which side a place is on, and the bridges or tunnels to use between the sides. L Lolland, F Falster, M Møn, W west of Isefjord, N north of Roskilde Fjord.
+const BRL=[54.82,11.81],BRN=[54.768,11.862],BRF=[54.95,11.99],BRM=[54.993,12.18],BRW=[55.68,11.82],BRS=[55.835,12.05];
+const landOf=p=>{const la=+p[0],lo=+p[1];if(la<54.97&&lo>10.95&&lo<12.2){if(lo<(la>54.83?11.76:11.855))return'L';if(la<54.962||lo<11.9&&la<54.965)return'F'}if(la>54.85&&la<55.07&&lo>12.175)return'M';if(la>55.6&&lo<11.84)return'W';if(la>55.78&&(lo>12.03||la>55.92))return'N';return''};
+const crow=(a,b)=>{const R=6371,rd=Math.PI/180,dl=(b[0]-a[0])*rd,dn=(b[1]-a[1])*rd,q=Math.sin(dl/2)**2+Math.cos(a[0]*rd)*Math.cos(b[0]*rd)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q))};
+function roadKm(a,b){const A=landOf(a),B=landOf(b);if(A===B)return crow(a,b);const k=[A,B].sort().join(''),pth=P=>{let t=0,p=a;for(const q of[...P,b]){t+=crow(p,q);p=q}return t},go=(...P)=>pth(A<B?P:P.slice().reverse()),two=(f)=>Math.min(f(BRL),f(BRN));
+ // k is sorted, so P runs from the first letter to the second ('' sorts first).
+ if(k==='FL')return two(x=>go(x));if(k==='FM')return go(BRF);if(k==='LM')return two(x=>go(x,BRF));if(k==='NW')return Math.min(go(BRS,BRW),go([55.65,12.13],BRW));
+ if(A==='L'||B==='L')return two(x=>(A==='L')===(A<B)?go(x,BRF):go(BRF,x));if(A==='F'||B==='F')return go(BRF);if(A==='M'||B==='M')return go(BRM);return crow(a,b)}
+function driveMin0(a,b){const km=roadKm(a,b)*1.3,sp=km<20?35:km<60?55:75;return Math.max(3,km/sp*60)*((+SET().tv)>=0?(+SET().tv)/100:1)}
 const SETD={io:0,gps:0,t:'06:00',m:0,pm:7,tv:100,nw:0,dz:1,a:'',lp:'',lk:'',d:{}};
 function SET(){store.set=store.set||{};const S=store.set;for(const k in SETD)if(S[k]===undefined)S[k]=(typeof SETD[k]=='object'?{}:SETD[k]);if(!S.seeded){if(!S.a)S.a='Industriparken 32, 2750 Ballerup';S.seeded=1}if(!S.seeded2){S.m=0;S.pm=7;S.seeded2=1}return S}
 const tmin=v=>{const t=String(v||'').trim();let m=/^(\d{1,2})\s*[:.,hH]\s*(\d{2})$/.exec(t)||/^(\d{1,2})(\d{2})$/.exec(t);let h,mi;if(m){h=+m[1];mi=+m[2]}else if(/^\d{1,2}$/.test(t)){h=+t;mi=0}else{m=/(\d{1,2})[:.](\d{2})/.exec(t);if(!m)return null;h=+m[1];mi=+m[2]}return h<=23&&mi<=59?h*60+mi:null};
