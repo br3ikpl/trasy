@@ -142,7 +142,7 @@ button.p{color:var(--onac)}button.on{background:var(--soft);border-color:var(--s
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.44-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.45-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -305,7 +305,7 @@ if(dbCol&&liveDoc&&title===liveTitle){if(!liveReady&&navigator.onLine){toast('Tr
 if(stSig()!==liveBase){toast('Trasa ma niezapisane zmiany, a nie ma połączenia. Spróbuj, gdy wróci internet.',7000);return}if(drvDirty){clearTimeout(drvT);await drvAutoRun()}}
 clearTimeout(drvT);clearTimeout(autoT);if(autoTitle===title&&autoSig!=null&&stSig()!==autoSig)learnCurrent();else snap();const t0=title,ts=titleTs();
 if(liveUnsub){try{liveUnsub()}catch(_){}liveUnsub=null}liveDoc=null;liveTitle=null;liveReady=false;livePend=null;liveBase=null;liveBaseV=null;liveSig=null;drvDirty=false;try{if(lkTitle)lkSub('',null)}catch(_){}
-loaded=false;title='';autoTitle=null;pool=[];removed=[];drivers.forEach(n=>{lists[n]=[]});undoM=null;infoM='';try{edStart()}catch(_){}prepSet(prepNext(ts?ymdS(new Date(ts)):''));prepLast=t0;for(const i of['f','xr']){const e=document.getElementById(i);if(e)e.value=''}persist();document.getElementById('bar').hidden=true;info('');{const mn=document.getElementById('menu');if(mn)mn.open=false}render();scrollTo(0,0);toast('Trasa „'+t0+'” zdjęta z ekranu i zapisana. Kierowcy widzą ją bez zmian.',5000)}finally{clsB=false}}
+loaded=false;title='';autoTitle=null;kpT=null;pool=[];removed=[];drivers.forEach(n=>{lists[n]=[]});undoM=null;infoM='';try{edStart()}catch(_){}prepSet(prepNext(ts?ymdS(new Date(ts)):''));prepLast=t0;for(const i of['f','xr']){const e=document.getElementById(i);if(e)e.value=''}persist();document.getElementById('bar').hidden=true;info('');{const mn=document.getElementById('menu');if(mn)mn.open=false}render();scrollTo(0,0);toast('Trasa „'+t0+'” zdjęta z ekranu i zapisana. Kierowcy widzą ją bez zmian.',5000)}finally{clsB=false}}
 let prepLast='';function prepDone(){if(!prepDay)return;prepSet('');if(locked){locked=false;try{localStorage.setItem('trasy:lock','0')}catch(_){}store.lock=0}}
 function prepCard(){const L=store.last||{},ks=Object.keys(L).sort((a,b)=>(prepLast?(L[b].title===prepLast)-(L[a].title===prepLast):0)||L[b].t-L[a].t),k=ks[0],wdn=DN[new Date(prepDay+'T12:00').getDay()];const S=drivers.filter(b=>!isExtra(b)&&subOf(b)).map(b=>subOf(b)+' za: '+b);
 return h('div',{class:'card plain'},h('b',{style:'font-size:17px'},'Przygotuj dzień'),h('div',{class:'row',style:'align-items:center;gap:8px;margin:8px 0'},h('input',{type:'date',value:prepDay,style:'width:auto',onchange:e=>{if(e.target.value){prepSet(e.target.value);render()}}}),h('span',{},wdn)),
@@ -349,7 +349,7 @@ const liveId=t=>'live_'+sid(t).replace(/[^a-z0-9_-]/gi,'_').slice(0,120);
 function liveBusy(){return !!drag||[...pool,...removed,...drivers.flatMap(n=>lists[n])].some(x=>x&&(x.ed||x.mvTo||x.qe))}
 function liveTick(){if(!dbCol||!loaded||!title||liveApplying)return;if(title!==liveTitle)liveStart();if(!liveReady)return;
 if(ordPend&&!liveBusy())setTimeout(ordFromDrivers,0);if(livePend&&!liveBusy()){const d=livePend;livePend=null;setTimeout(()=>{if((d.v||null)!==liveBaseV)liveMergeIn(d,true)},0);return}
-const s=stSig();if(s==null||s===liveSig)return;liveSig=s;drvDirty=true;clearTimeout(liveTimer);liveTimer=setTimeout(livePush,600)}
+const s=stSig();if(s==null||s===liveSig)return;liveSig=s;drvDirty=true;unSet();clearTimeout(liveTimer);liveTimer=setTimeout(livePush,600)}
 function liveMerge(B,L,R){const J=x=>JSON.stringify(x||[]);const pick=(b,l,r)=>J(l)===J(b)?(r||[]):(J(r)===J(b)?(l||[]):(r||[]));B=B||{};L=L||{};R=R||{};
 const o={pool:pick(B.pool,L.pool,R.pool),removed:pick(B.removed,L.removed,R.removed),lists:{}};const BL=B.lists||{},LL=L.lists||{},RL=R.lists||{};
 for(const n of new Set([...Object.keys(BL),...Object.keys(LL),...Object.keys(RL)]))o.lists[n]=pick(BL[n],LL[n],RL[n]);
@@ -361,15 +361,18 @@ const have=new Set();[o.pool,o.removed,...Object.values(o.lists)].forEach(a=>a.f
 const all=new Map();[L,R].forEach(S=>[S.pool,S.removed,...Object.values(S.lists||{})].forEach(a=>(a||[]).forEach(x=>{if(x&&x.id!=null)all.set(x.id,x)})));
 all.forEach((x,id)=>{if(!have.has(id)){const inB=bw.has(id),inL=where(L).has(id),inR=where(R).has(id);if(inB&&(!inL||!inR))return;o.pool.push(x);have.add(id)}});return o}
 function liveMergeIn(d,note){let R;try{R=JSON.parse(d.json)}catch(_){return false}let M=R;if(liveBase){try{const L=JSON.parse(stSig()),B=JSON.parse(liveBase);M=liveMerge(B,L,R)}catch(_){M=R}}
-liveBase=d.json;liveBaseV=d.v||null;liveT=Math.max(liveT,d.t||0);const ms=JSON.stringify(M);if(ms!==stSig())liveApply({json:ms,H:d.H,who:d.who},note);liveSig=d.json;if(ms!==d.json&&!livePushing){clearTimeout(liveTimer);liveTimer=setTimeout(livePush,600)}return ms!==d.json}
+liveBase=d.json;liveBaseV=d.v||null;liveT=Math.max(liveT,d.t||0);const ms=JSON.stringify(M);if(ms!==stSig())liveApply({json:ms,H:d.H,who:d.who},note);liveSig=d.json;unSet();if(ms!==d.json&&!livePushing){clearTimeout(liveTimer);liveTimer=setTimeout(livePush,600)}return ms!==d.json}
 window.addEventListener('online',()=>{if(liveDoc&&liveBase!=null&&stSig()!==liveBase)setTimeout(livePush,2000)});
 async function liveHeal(){if(!liveDoc||livePushing||!liveReady||!loaded||liveBusy()||!navigator.onLine)return;try{const m=await liveDoc.get({source:'server'});if(livePushing||liveBusy())return;if(m.exists&&(((m.data()||{}).v)||null)!==liveBaseV)liveMergeIn(m.data()||{},true);if(liveBase!=null&&stSig()!==liveBase)livePush()}catch(_){}}
-function flushNow(){try{if(loaded&&liveDoc&&liveReady&&title===liveTitle&&!liveApplying&&!liveBusy()&&liveSig!==null&&stSig()!==liveBase){clearTimeout(liveTimer);livePush()}if(dbDoc&&dbTimer){clearTimeout(dbTimer);dbTimer=null;dbPend=true;dbFlush()}}catch(_){}}
+function flushNow(){try{if(loaded&&title&&autoTitle===title&&autoSig!=null&&!liveApplying){const s=stSig();if(s!=null&&s!==autoSig){clearTimeout(autoT);autoSig=s;learnCurrent()}}}catch(_){}try{if(loaded&&liveDoc&&liveReady&&title===liveTitle&&!liveApplying&&!liveBusy()&&liveSig!==null&&stSig()!==liveBase){clearTimeout(liveTimer);livePush()}if(dbDoc&&dbTimer){clearTimeout(dbTimer);dbTimer=null;dbPend=true;dbFlush()}}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});window.addEventListener('pagehide',flushNow);
 setInterval(liveHeal,60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(liveHeal,1500)});
+// Changes of the open day that have not reached the shared copy yet, kept on this phone so that leaving the app at once loses nothing.
+let kpFrom='';const UNK='trasy:unsent',unGet=()=>{try{const u=JSON.parse(localStorage.getItem(UNK)||'null');return u&&u.t===title&&Date.now()-u.at<3*864e5?u:null}catch(_){return null}};
+function unSet(){try{if(liveBase!=null&&stSig()!==liveBase)localStorage.setItem(UNK,JSON.stringify({t:title,v:liveBaseV,b:liveBase,at:Date.now()}));else localStorage.removeItem(UNK)}catch(_){try{localStorage.removeItem(UNK)}catch(__){}}}
 async function livePush(){if(!liveDoc)return;if(livePushing){liveAgain=true;return}livePushing=true;let retry=false;try{for(let k=0;k<6;k++){const s=stSig();if(s==null||s===liveBase)break;const u=firebase.auth().currentUser,v=Date.now().toString(36)+Math.random().toString(36).slice(2,6),t=Date.now();let stale=null;
 await dbFs.runTransaction(async tx=>{stale=null;const m=await tx.get(liveDoc);if(m.exists&&(((m.data()||{}).v)||null)!==liveBaseV){stale=m;return}tx.set(liveDoc,{json:s,title,wd,H:JSON.stringify(H||[]),uid,by:CID,who:(u&&u.email)||'',t,v})});
-if(!stale){liveBase=s;liveBaseV=v;liveT=t;edPing(true);continue}liveMergeIn(stale.data()||{},true)}}
+if(!stale){liveBase=s;liveBaseV=v;unSet();liveT=t;edPing(true);continue}liveMergeIn(stale.data()||{},true)}}
 catch(e){const c=(e&&(e.code||e.message))||'błąd';if(!navigator.onLine||c==='unavailable'||c==='deadline-exceeded')retry=true;else toast('Nie udało się zapisać zmian we wspólnej trasie ('+c+').',8000)}
 if(!retry){try{const m=await liveDoc.get({source:'server'});if(m.exists&&(((m.data()||{}).v)||null)!==liveBaseV){liveMergeIn(m.data()||{},true);if(stSig()!==liveBase)liveAgain=true}}catch(_){}}
 livePushing=false;if(liveAgain){liveAgain=false;setTimeout(livePush,300)}else if(retry)setTimeout(livePush,30000)}
@@ -379,7 +382,7 @@ let mx=uid;[...pool,...removed,...drivers.flatMap(n=>lists[n])].forEach(x=>{if(x
 if(note)toast('Trasa zaktualizowana – zmiany od: '+(d.who||'innej osoby'),5000)}
 function liveStart(){try{edStart()}catch(_){}setTimeout(hdLoad,0);liveTitle=title;liveReady=false;liveSig=null;livePend=null;liveBase=null;liveBaseV=null;if(liveUnsub){try{liveUnsub()}catch(_){}}liveDoc=dbCol.doc(liveId(title));const myT=title;let first=true;
 liveUnsub=liveDoc.onSnapshot(s=>{if(title!==myT)return;
-if(first){if(!s.exists&&s.metadata.fromCache)return;first=false;if(s.exists){const d=s.data()||{};liveT=d.t||0;liveBase=d.json||null;liveBaseV=d.v||null;if(d.json&&d.json!==stSig()){liveApply(d,false);toast('Ta trasa jest już we wspólnej bazie – pokazuję wspólną wersję'+(d.who?' (ostatnio zmieniał: '+d.who+')':'')+'.',8000)}else liveSig=stSig()}liveReady=true;if(!s.exists)liveTick();setTimeout(()=>{try{if(loaded&&title===myT&&!liveBusy()&&odSync())render()}catch(_){}},0);return}
+if(first){if(!s.exists&&s.metadata.fromCache)return;first=false;if(s.exists){const d=s.data()||{};liveT=d.t||0;const U=kpFrom===title?unGet():null;liveBase=d.json||null;liveBaseV=d.v||null;if(U&&d.json&&U.v===liveBaseV){liveReady=true;liveTick()}else if(U&&d.json&&U.b&&d.json!==stSig()){liveBase=U.b;liveReady=true;liveMergeIn(d,false)}else if(d.json&&d.json!==stSig()){liveApply(d,false);unSet();toast('Ta trasa jest już we wspólnej bazie – pokazuję wspólną wersję'+(d.who?' (ostatnio zmieniał: '+d.who+')':'')+'.',8000)}else liveSig=stSig()}liveReady=true;if(!s.exists)liveTick();setTimeout(()=>{try{if(loaded&&title===myT&&!liveBusy()&&odSync())render()}catch(_){}},0);return}
 if(!s.exists||s.metadata.hasPendingWrites)return;const d=s.data()||{};if((d.v||null)===liveBaseV||livePushing)return;if(liveBusy()){livePend=d;return}liveMergeIn(d,d.by!==CID)},
 e=>{shState('Wspólna trasa: połączenie przerwane ('+((e&&e.code)||'błąd')+') – odśwież aplikację.')})}
 let edDoc=null,edUnsub=null,edData={},edMyC=0,edTimer=null;
@@ -400,7 +403,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.44-fb';
+const APPV='v10.45-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -686,7 +689,7 @@ const tDb=()=>new Promise((ok,no)=>{const q=indexedDB.open('trasy-test',1);q.onu
 const tPut=async v=>{const d=await tDb();try{await new Promise((ok,no)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,'store');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)})}finally{d.close()}};
 const tGet=async()=>{const d=await tDb();try{return await new Promise((ok,no)=>{const q=d.transaction('k').objectStore('k').get('store');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}finally{d.close()}};
 let tTim=null,tOn=false;const testFlush=()=>{clearTimeout(tTim);tTim=null;if(tOn)tPut(JSON.stringify(store)).catch(()=>toast('Tryb testowy: nie udało się zapisać na telefonie.',5000))};
-function testSave(){if(!tOn)return;clearTimeout(tTim);tTim=setTimeout(testFlush,300)}
+function testSave(){if(!tOn)return;clearTimeout(tTim);tTim=setTimeout(testFlush,100)}
 async function testInit(){await null;document.getElementById('login').hidden=true;testBar();const v=await tGet();if(!v)throw new Error('brak kopii');adopt(JSON.parse(v));tOn=true;
  addEventListener('pagehide',testFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)testFlush()})}
 async function testEnter(){if(TEST||LIM||DRVMODE)return;try{for(let i=0;i<25&&(dbBusy||dbPend||(typeof liveDoc!=='undefined'&&liveDoc&&loaded&&stSig()!==liveBase));i++){if(dbPend&&!dbBusy)await dbFlush();await new Promise(r=>setTimeout(r,200))}
@@ -989,9 +992,12 @@ function snap(){if(!loaded||!title)return;const cl=it=>{const o={...it};delete o
 const total=drivers.reduce((a,n)=>a+lists[n].length,0)+pool.length;if(!total)return;
 store.last=store.last||{};store.last[sid(title)]={title,wd,H,uid,t:Date.now(),pool:pool.map(cl),removed:removed.map(cl),lists:Object.fromEntries(drivers.filter(n=>lists[n].length).map(n=>[n,lists[n].map(cl)]))};
 const ks=Object.keys(store.last).sort((a,b)=>store.last[b].t-store.last[a].t);ks.slice(5).forEach(k=>{delete store.last[k]});showLast()}
+// The open day is kept from the first moment, also when nothing was moved after loading the file.
+let kpT=null,kpS=null,kpOpen=false;
+function keepDay(){if(!loaded||!title||liveApplying)return;const s=stSig();if(s==null)return;if(kpT===title&&kpS===s)return;const re=kpOpen&&kpT!==title;kpOpen=false;kpT=title;kpS=s;if(!re)snap()}
 function showLast(){const c=document.getElementById('lastc'),sel=document.getElementById('lastsel');if(!c||!sel)return;const L=store.last||{};const ks=Object.keys(L).sort((a,b)=>L[b].t-L[a].t);
 c.hidden=!ks.length;const cur=sel.value;sel.textContent='';ks.forEach(k=>{const d=new Date(L[k].t),f2=n=>String(n).padStart(2,'0');const o=document.createElement('option');o.value=k;o.textContent=L[k].title+' · '+f2(d.getDate())+'.'+f2(d.getMonth()+1)+' '+f2(d.getHours())+':'+f2(d.getMinutes());sel.append(o)});if(cur&&L[cur])sel.value=cur}
-async function loadLast(k){await ready;const L=(store.last||{})[k];if(!L)return;H=L.H||[];title=L.title;wd=L.wd;pool=(L.pool||[]).map(x=>({...x}));removed=(L.removed||[]).map(x=>({...x}));
+async function loadLast(k){await ready;const L=(store.last||{})[k];if(!L)return;kpT=null;kpOpen=true;kpFrom=L.title;H=L.H||[];title=L.title;wd=L.wd;pool=(L.pool||[]).map(x=>({...x}));removed=(L.removed||[]).map(x=>({...x}));
 drivers.forEach(n=>{lists[n]=((L.lists||{})[n]||[]).map(x=>({...x}))});
 let mx=L.uid||0;[...pool,...removed,...drivers.flatMap(n=>lists[n])].forEach(x=>{if(x.id>mx)mx=x.id});uid=Math.max(uid,mx);loaded=true;prepSet('');undoM=null;infoM='';
 info('Wczytano zapisaną trasę „'+L.title+'” – '+drivers.reduce((a,n)=>a+lists[n].length,0)+' miejsc na trasach, nieprzypisane: '+pool.length+'.');document.getElementById('bar').hidden=false;render()}
@@ -1043,7 +1049,7 @@ else{if(needFrost&&!H.some(c=>/^Leveringsbem/.test(c)))H.push(frostCol)}
 const lst=[...old.values()];const total=drivers.reduce((x,n)=>x+nl[n].length,0);if(!total)return'W pliku nie znaleziono żadnych miejsc na trasach.';
 const rs=new Set(haveCsv?removed:[]);pool=lst.filter(x=>!rs.has(x));removed=lst.filter(x=>rs.has(x));
 drivers.forEach(n=>{lists[n]=nl[n]});
-const tn=/^Trasy\s+(.+)$/.exec(sn);title=tn?tn[1].trim():file.name.replace(/\.(xlsx|xls)$/i,'');
+const tn=/^Trasy\s+(.+)$/.exec(sn);kpFrom='';title=tn?tn[1].trim():file.name.replace(/\.(xlsx|xls)$/i,'');
 const dm=title.match(/^(\d{2})(\d{2})(\d{2})/);if(dm)wd=new Date(2000+ +dm[1],+dm[2]-1,+dm[3]).getDay();else if(wd==null||wd<0)wd=nameDay(file.name);
 loaded=true;prepDone();undoM=null;infoM='';
 const msg='Wgrano trasy z pliku „'+file.name+'” – '+total+' miejsc ('+nIt+' z przesyłek'+(nNew?', '+nNew+' dodanych ręcznie':'')+(nHp?', '+nHp+' wierszy pomocniczych':'')+')'+(pool.length?' · nieprzypisane: '+pool.length:'')+'.';
@@ -1194,7 +1200,7 @@ catch(e){const c=(e&&(e.code||e.message))||'błąd';if(!navigator.onLine||c==='u
 else if(!dbWarned){dbWarned=true;try{toast('Nie udało się zapisać we wspólnej bazie ('+c+'). Dane są tylko w tej przeglądarce – zrób kopię zapasową.',15000)}catch(_){}}}
 dbBusy=false;if(retry)setTimeout(dbFlush,30000);else if(dbPend)dbFlush()}
 async function dbClean(v){try{const m0=await dbDoc.get();if(((m0.data&&m0.data())||{}).v!==v)return;const qs=await dbCol.get();const now=Date.now();for(const d of qs.docs){const id=d.id,x=d.data()||{};if(/^trasy2p_/.test(id)&&x.v!==v&&(now-(x.t||0))>180000)await dbCol.doc(id).delete();if(/^trasy2_\d+$/.test(id))await dbCol.doc(id).delete()}}catch(_){}}
-function save(){if(!loaded)return;const day=store.days[wd]=store.days[wd]||{c:{},h:{}};day.h={};day.u=Date.now();
+function save(){if(!loaded)return;try{keepDay()}catch(e){console.error(e)}const day=store.days[wd]=store.days[wd]||{c:{},h:{}};day.h={};day.u=Date.now();
 drivers.forEach(n=>{const L=lists[n],m=L.filter(x=>!x.helper&&!isExc(x)).length;let last=null,j=0;
 L.forEach(it=>{if(it.helper){if(!isExc(it))(day.h[n]=day.h[n]||[]).push({l:it.label,p:it.pal,a:last,e:it.ad||null,f:it.frost?1:0,q:it.q||null})}else{if(day.c[key(it)]&&isOff(day.c[key(it)].d)&&day.c[key(it)].d!==baseOf(n))it.offk=1;if(!it.auto&&!it.offk&&!it.once&&!isExc(it))day.c[key(it)]={d:n,f:fr(j,m)};last=key(it);if(!isExc(it))j++}})});
 pool.forEach(it=>{const r=day.c[key(it)];if(!(r&&isOff(r.d)))delete day.c[key(it)]});removed.forEach(it=>{delete day.c[key(it)]});persist()}
@@ -1264,7 +1270,7 @@ document.getElementById('f').onchange=async e=>{const file=e.target.files[0];if(
 await ready;const buf=await file.arrayBuffer();let txt;
 try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(_){txt=new TextDecoder('windows-1252').decode(buf)}
 const rows=parseCSV(txt);if(rows.length<2){info('Pusty lub nieczytelny plik.');return}{const h0=rows[0].map(x=>x.trim());if(!h0.includes('Leveringsnavn')&&!h0.includes('Leveringsadresse')){info('To nie jest plik z dostawami – brak kolumn Leveringsnavn / Leveringsadresse. Nic nie zmieniono.');toast('To nie jest plik z dostawami – nic nie zmieniono.',6000);return}}
-H=rows[0].map(x=>x.trim());title=file.name.replace(/\.csv$/i,'');
+kpFrom='';H=rows[0].map(x=>x.trim());title=file.name.replace(/\.csv$/i,'');
 pool=rows.slice(1).map(r=>{const d={};H.forEach((k,i)=>{let v=(r[i]??'').trim();if(NUM.has(k)&&v!==''){const n=Number(v.replace(',','.'));if(!isNaN(n))v=n}d[k]=v});return{id:++uid,d}});
 const nraw=pool.length;pool=mergeDup(pool);const nmerged=nraw-pool.length;addCust(pool.map(it=>[key(it),{n:g(it,'Leveringsnavn'),a:g(it,'Leveringsadresse'),z:g(it,'Postnr.'),c:g(it,'By'),f:hasFrost(it)?1:0,k:String(g(it,'Kundenummer')).trim()}]));
 drivers.forEach(n=>lists[n]=[]);removed=[];{const ex=(store.excl||{})[sid(title)]||[];if(ex.length){removed=pool.filter(x=>ex.includes(key(x)));pool=pool.filter(x=>!ex.includes(key(x)))}}wd=dayOf();const n0=pool.length;resync(wd);const{nd,nh,np,nc}=applySaved();loaded=true;prepDone();
