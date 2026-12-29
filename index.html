@@ -142,7 +142,7 @@ button.p{color:var(--onac)}button.on{background:var(--soft);border-color:var(--s
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.40-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.41-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -399,7 +399,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.40-fb';
+const APPV='v10.41-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -823,7 +823,7 @@ const dkey=ts=>{const z=new Date(ts);return z.getFullYear()+'-'+(z.getMonth()+1)
 // Hours of a customer: the ones typed in the customer base (tw) win over the file; an empty side comes from the file.
 // Always the first stop, whoever drives it.
 const FIRST=[['bagsværd hovedgade 77','2880']],fMem=new WeakMap(),isFirst=it=>{if(!it||it.helper)return false;if(fMem.has(it))return fMem.get(it);const v=isFirst0(it);fMem.set(it,v);return v},isFirst0=it=>{const n=norm(g(it,'Leveringsadresse'));return FIRST.some(t=>n.startsWith(t[0])&&!/^\d/.test(n.slice(t[0].length))&&String(g(it,'Postnr.')).trim()===t[1])};
-const TWD=[['bagsværd hovedgade 77','2880','02:00','04:00'],['ølsemaglevej 19','4600','07:00',''],['finsensvej 54','2000','06:30',''],['skolegade 19','2500','03:00','05:00'],['valby langgade 185','2500','09:00',''],['sydholmen 5','2650','07:00',''],['rosenvængets alle 17','2100','09:00',''],['rosenvængets allé 17','2100','09:00',''],['roholmsvej 11d','2620','','13:00'],['ørestads boulevard 49','2300','07:00','']];
+const TWD=[['bagsværd hovedgade 77','2880','02:00','04:00'],['ølsemaglevej 19','4600','07:00',''],['finsensvej 54','2000','06:30',''],['skolegade 19','2500','03:00','05:00'],['valby langgade 185','2500','09:00',''],['roholmsvej 11d','2620','','13:00'],['ørestads boulevard 49','2300','07:00','']];
 const twDef=(a,z)=>{const n=norm(a),d=TWD.find(t=>n.startsWith(t[0])&&!/^\d/.test(n.slice(t[0].length))&&String(z).trim()===t[1]);return d?[d[2],d[3]]:null};
 // Big and small deliveries of one customer differ: up to m pallets it is an ordinary stop for the smaller truck, without the hours.
 const SMALL=[['finsensvej 54','2000',1.5]];
@@ -997,6 +997,14 @@ function limSeed(){if(LIM||DRVMODE)return false;const S=SET();if(S.seedL||!drive
  for(const n of drivers){if(isExtra(n))continue;const v=LIMSEED[djb(n)];if(!v)continue;const o=S.d[n]=S.d[n]||{};if(v.p)o.p=v.p;if(v.q)o.q=v.q;if(v.z&&!Object.values(o.z||{}).some(Boolean))o.z={...v.z};k++}
  if(!k)return false;S.seedL=1;persist();return true}
 ready.then(()=>{const w=document.getElementById('testw');if(w&&!TEST&&!LIM&&!DRVMODE&&dbCol){w.hidden=false;document.getElementById('testb').onclick=()=>askDlg('Włączyć tryb testowy?','Zrobię kopię Twoich danych na tym telefonie. Możesz w niej wszystko przestawiać, a prawdziwe trasy zostaną bez zmian.','Włącz test',testEnter)}}).catch(()=>{});
+// Delivery hours the planner asked to have in the customer database: written into the customer cards once, then only the card counts.
+const TWSEED=[['rosenvængets all[eé] 17','2100','09:00',''],['sydholmen 5','2650','07:00','']];
+function twSeed(){if(LIM||DRVMODE)return 0;const S=SET(),D=S.seedT=S.seedT||{};let k=0;
+ for(const [a,z,f,t] of TWSEED){const id=z+f;if(D[id])continue;const re=new RegExp('^'+a+'(?!\\d)');let hit=0;
+  for(const c of Object.values(store.cust||{}))if(re.test(norm(c.a))&&String(c.z).trim()===z){hit++;if(!c.tw){c.tw=[f,t];k++}}
+  if(hit)D[id]=1}
+ if(k){dbCache=null;persist()}return k}
+ready.then(()=>{try{if(twSeed()){renderDb();if(loaded)render()}}catch(e){console.error(e)}}).catch(()=>{});
 ready.then(()=>{try{if(limSeed()){renderSet();if(loaded)render()}}catch(e){console.error(e)}}).catch(()=>{});
 ready.then(()=>{if(loaded)return;if(prepDay&&!LIM){render();return}const L=store.last||{},ks=Object.keys(L).sort((x,y)=>L[y].t-L[x].t);if(ks.length)loadLast(ks[0])}).catch(()=>{});
 try{const bb=document.getElementById('bar'),fix=()=>{document.body.style.paddingBottom=(bb.hidden?80:bb.offsetHeight+24)+'px'};new ResizeObserver(fix).observe(bb);new MutationObserver(fix).observe(bb,{attributes:true,attributeFilter:['hidden']});fix()}catch(e){}
