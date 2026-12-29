@@ -142,7 +142,7 @@ button.p{color:var(--onac)}button.on{background:var(--soft);border-color:var(--s
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.52-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.53-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -403,7 +403,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.52-fb';
+const APPV='v10.53-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -2119,7 +2119,7 @@ let HRS={pt:12,mn:45,tr:1,x2:60,dl:620,dw:1,os:3,op:80,sg:3};
 // Customer who on this weekday goes with one driver (2+ times and at least two thirds): stays with him when he drives.
 let FIXD={n:4,w:2,s:.9,ws:.66,c:240};
 // Rules from the planner: address, postcode, weekday, driver, second driver when the first is full (hashes, no names here), minutes in favour of the first, from how many pallets. Weekday -1 = every day.
-let ruleSoft=false;
+let ruleSoft=false,oneTrip=false;
 const DAYD=[['skolegade 19','2500',-1,'1gothyz','',0,5],['bagsværd hovedgade 77','2880',2,'3sk6cd','1hfajcj',60],['vallensbæk torv','2620',1,'1gothyz',''],['vallensbæk torv','2620',4,'1m8o7ly',''],['frederiksværksgade 119','3400',5,'1hfajcj','1m8o7ly']];
 const dayRow=it=>{const n=norm(g(it,'Leveringsadresse'));return DAYD.find(t=>(t[2]===wd||t[2]<0)&&(!t[6]||palOf(it)>=t[6])&&n.startsWith(t[0])&&String(g(it,'Postnr.')).trim()===t[1])};
 function dayRule(it,L){if(!it||it.helper||corOf(it))return null;const d=dayRow(it);if(!d)return null;
@@ -2214,6 +2214,10 @@ function planTrial1(smart,whole=false,only=null){
  if(smart&&whole&&k){let q=null;try{noOpen=true;q=planTrial0(smart,whole,only)}finally{noOpen=false}
   const split=v=>{const m={};for(const n in v.work)for(const x of v.work[n])if(!x.helper)(m[geoKey(x)]=m[geoKey(x)]||new Set()).add(n);return Object.values(m).reduce((t,z)=>t+z.size-1,0)},bad=v=>v.totals.reduce((t,m)=>t+m.bad.size,0);
   const kq=two(q);if(q.unassigned<=p.unassigned&&bad(q)<=bad(p)+1&&(kq<k||kq===k&&split(q)<split(p))){p=q;k=kq}}
+ // Would everything go in one trip each? Take that plan when nothing is left over, no more opening hours are missed and nobody ends later.
+ if(smart&&whole&&k){let q=null;try{oneTrip=true;q=planTrial0(smart,whole,only)}finally{oneTrip=false}
+  const late=v=>v.totals.reduce((t,m)=>t+m.bad.size,0),end=v=>Math.max(0,...v.totals.map(m=>m.end)),over=v=>v.totals.some(m=>m.lim.op||m.lim.ok);
+  if(!two(q)&&q.unassigned<=p.unassigned&&late(q)<=late(p)&&end(q)<=end(p)+20&&(!over(q)||over(p)))return q}
  if(!smart||!whole||!k||dayPal()>bigDay()||![...p.rows.keys()].some(x=>!x.helper&&(dayRow(x)||[])[5]))return p;
  // First try to avoid the second trip with the usual driver, then with the second choice.
  const x2=HRS.x2;let best=p,m=k;
@@ -2229,7 +2233,7 @@ function planTrial0(smart,whole=false,only=null){
  if(whole&&smart)for(const n of active){
   work[n]=work[n].filter(x=>{if(!canMove(x))return true;candidates.push(x);left.add(x);return false})
  }
- const eligible=active.filter(n=>!isExtra(n)||original[n].length);
+ const eligible=active.filter(n=>!isExtra(n)||!oneTrip&&original[n].length);
  const coord=new Map(),pos=x=>{if(!coord.has(x))coord.set(x,planPos(x));return coord.get(x)};
  const schedule=n=>planMeasure(n);
  const fMm=new Map(),farOf=(x,n)=>{let m=fMm.get(x);if(!m)fMm.set(x,m={});const k=baseOf(n);return m[k]??(m[k]=farCost(x,k))},eB=new Set(eligible.map(baseOf)),regM=new Map(),zTk=new Map(),dRl=new Map(),scoreHistory=(x,n)=>{
@@ -2320,7 +2324,7 @@ function planTrial0(smart,whole=false,only=null){
     notes.set(x,Math.round(win.score)+' pkt · +'+win.extra+' min jazdy · historia '+(e?.a?.[b]||0)+'× · ten dzień '+(e?.w?.[wd]?.[b]||0)+'×'+(!win.exact?' · ≈ kod pocztowy':''))
    }
   }
-  if(smart){const was=new Map(placed);planRefine(work,eligible.concat(active.filter(n=>isExtra(n)&&!eligible.includes(n)&&eligible.includes(baseOf(n))&&limInfo(n,[]).lp)),placed,left,candidates,pos,scoreHistory,x=>hasExact(x)||!!geoPlan(x)||!!Object.keys(hist[key(x)]?.a||{}).length);for(const [x,n] of placed)if(was.get(x)!==n){const e=hist[key(x)],b=baseOf(n);notes.set(x,'Bliżej tej trasy · historia '+(e?.a?.[b]||0)+'× · ten dzień '+(e?.w?.[wd]?.[b]||0)+'×')}}
+  if(smart){const was=new Map(placed);planRefine(work,eligible.concat(active.filter(n=>!oneTrip&&isExtra(n)&&!eligible.includes(n)&&eligible.includes(baseOf(n))&&limInfo(n,[]).lp)),placed,left,candidates,pos,scoreHistory,x=>hasExact(x)||!!geoPlan(x)||!!Object.keys(hist[key(x)]?.a||{}).length);for(const [x,n] of placed)if(was.get(x)!==n){const e=hist[key(x)],b=baseOf(n);notes.set(x,'Bliżej tej trasy · historia '+(e?.a?.[b]||0)+'× · ten dzień '+(e?.w?.[wd]?.[b]||0)+'×')}}
   noOpen=false;
   // Whole plan: every new route in the usual order; a stop tied to its driver (today only, exception, split) is tied to him, not to its position. New stops only: they go to their usual spot, the rest stays.
   if(smart)for(const n of active){const R=work[n];if(!R.some(x=>placed.has(x)))continue;
