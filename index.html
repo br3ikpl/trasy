@@ -142,7 +142,7 @@ button.p{color:var(--onac)}button.on{background:var(--soft);border-color:var(--s
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.65-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.66-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -404,7 +404,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.65-fb';
+const APPV='v10.66-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -1046,7 +1046,7 @@ const TWSEED=[['rosenvængets all[eé] 17','2100','09:00',''],['sydholmen 5','26
 // New customers written once into the customer base: name, address, postcode, town, position, hours. All three are pickups.
 const PICKSEED=[['Danæg Products','Maglegårdsvej 13','4000','Roskilde',55.62725,12.0791,'07:00',''],['Bunzl Distribution Danmark','Greve Main 30','2670','Greve',55.58236,12.24473,'07:00','14:00'],['Igos','Baldersbuen 12','2640','Hedehusene',55.65498,12.21952,'07:00','']];
 function twSeed(){if(LIM||DRVMODE)return 0;const S=SET(),D=S.seedT=S.seedT||{};let k=0;
- if(!D.front)for(const n of drivers)if(djb(n)==='3sk6cd'){(S.d[n]=S.d[n]||{}).ft=1;D.front=1;k++}
+ for(const [m,q] of [['front','3sk6cd'],['front2','1hfajcj']])if(!D[m])for(const n of drivers)if(djb(n)===q){(S.d[n]=S.d[n]||{}).ft=1;D[m]=1;k++}
  for(const [n,a,z,c,y,x,f,t] of PICKSEED){const id='o'+z+norm(a);if(D[id])continue;D[id]=1;k++;store.cust=store.cust||{};const q=dbk(n,a),old=Object.values(store.cust).filter(e=>norm(e.a)===norm(a)&&String(e.z).trim()===z);
   if((store.cdel||{})[q])continue;if(!store.cust[q])store.cust[q]={n,a,z,c,g:[y,x],m:1};for(const e of new Set([store.cust[q],...old])){e.pu=1;if(!e.tw)e.tw=[f,t]}}
  for(const [a,z,f,t,dx,force,cold,nm] of TWSEED){const id=z+f;if(D[id])continue;const re=new RegExp('^'+a+'(?!\\d)');let hit=0;
@@ -1171,7 +1171,7 @@ if(cr){d=cr.d;const e=hist[k];o=e&&e.r[1]?e.r[0]/e.r[1]:.5;it.auto='h';nc++}
 else if(r&&lists[r.d]&&!isOff(r.d)){d=r.d;o=r.f!=null?r.f:.5;nd++}
 else if(r&&isOff(r.d)){}
 else{const e=hist[k];if(e){d=dayPick(it,e);if(d){o=e.r[1]?e.r[0]/e.r[1]:.5;it.auto='h';nh++}}}
-if(d&&noFront(d,it)){const F=frontDrv();d=F.length===1?F[0]:null}
+if(d&&noFront(d,it)){const F=frontDrv();d=F.length===1?F[0]:hist[k]&&dayPick(it,hist[k])||null}
 if(d){it.o=o;lists[d].push(it)}else keep.push(it)});
 pool=keep;
 drivers.forEach(n=>{try{lists[n]=orderItems(lists[n],n)}catch(e){lists[n].sort((a,b)=>(a.o??.5)-(b.o??.5))}});
