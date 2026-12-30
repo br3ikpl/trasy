@@ -142,7 +142,7 @@ button.p{color:var(--onac)}button.on{background:var(--soft);border-color:var(--s
 #plan101 .plBottom{background:#101b2c;position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #405672}
 #plan101 .plBottom button.plActive{background:#58ebc8;color:#103534}
 </style></head><body>
-<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.66-fb</span></h1>
+<h1>Trasy: CSV → Excel <span style="font-size:11px;font-weight:400;opacity:.6">v10.67-fb</span></h1>
 <div class="mu" id="shs" style="margin:-6px 0 8px">Łączę ze wspólną bazą…</div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card plain" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">Trasy – logowanie</b><div class="mu" style="margin:6px 0 10px">Zaloguj się kontem, które dostałeś od planisty.</div><div class="row"><input type="email" id="lgE" placeholder="E-mail" autocomplete="username" autocapitalize="none" autocorrect="off" style="flex:1;min-width:0"></div><div class="row"><input type="password" id="lgP" placeholder="Hasło" autocomplete="current-password" style="flex:1;min-width:0"></div><div class="row" style="margin-top:10px"><button class="p keep" id="lgB" style="flex:1">Zaloguj</button></div><div class="mu" id="lgM" style="margin-top:8px"></div></div></div>
 <details class="card plain" id="menu"><summary><b>☰ Menu</b></summary>
@@ -319,7 +319,7 @@ const pvOn=()=>!!(PVW&&loaded&&!LIM&&PVW.t===title&&!(store.shr||{})[sid(title)]
 function pvSwitch(m){if(lockStop()||!pvOn()||PVW.on===m||!PVW[m])return;try{commitActive()}catch(_){}if(liveBusy()){toast('Najpierw dokończ edycję miejsca.',4000);return}
 const cur=new Map([...pool,...drivers.flatMap(n=>lists[n])].map(x=>[x.id,x])),me=stSig(),T=JSON.parse(PVW[m]),take=L=>(L||[]).map(t=>{const x=cur.get(t.id);if(!x)return null;cur.delete(t.id);x.auto=t.auto;return x}).filter(Boolean);
 const nl={};for(const n of drivers)nl[n]=take(T.lists[n]);const np=take(T.pool).concat([...cur.values()]);
-for(const n of drivers)lists[n]=nl[n];pool=np;SEL.n=null;SEL.ids.clear();undoM=null;pvSave({...PVW,[PVW.on]:me,on:m});mvSkip=true;for(const k in STALE)delete STALE[k];render();toast('Pokazuję plan: '+PLN[m],3000)}
+for(const n of drivers)lists[n]=nl[n];pool=np;SEL.n=null;SEL.ids.clear();undoM=null;pvSave({...PVW,[PVW.on]:me,on:m});mvSkip=true;for(const k in STALE)delete STALE[k];newStarts(drivers,m==='short');render();toast('Pokazuję plan: '+PLN[m],3000)}
 function pvCard(){if(!pvOn())return null;return h('div',{class:'card plain',style:'padding:10px 12px'},h('b',{style:'display:block;margin-bottom:8px'},'Który plan zostawić?'),h('div',{class:'row',style:'gap:8px'},['classic','smart','short'].filter(k=>PVW[k]||PVW.on===k).map(k=>[k,PLN[k]]).map(([m,l])=>h('button',{class:(PVW.on===m?'p':'s')+' keep'+(locked?' lkx':''),style:'flex:1','aria-pressed':String(PVW.on===m),onclick:()=>pvSwitch(m)},(PVW.on===m?'✓ ':'')+l))),h('div',{class:'mu',style:'margin:6px 0 8px'},'Przełączaj i oglądaj trasy niżej. Kierowcy nic nie dostaną, dopóki nie udostępnisz.'),h('button',{class:'s keep',onclick:()=>{pvSave(null);render()}},'Zostaw ten plan'))}
 function drvChips(){const B=drivers.filter(n=>!isExtra(n));if(!B.length)return null;const day=vacDay(),prep=!loaded&&!!prepDay;return h('div',{class:'chips dchips'},B.map(b=>{const vac=day&&vacOn(b,day),off=isOff(b),k=(lists[b]||[]).filter(x=>!x.helper).length+(lists[b+' (2)']||[]).filter(x=>!x.helper).length;return h('button',{class:'s keep'+(vac?' vac':'')+(off?' off':'')+(locked&&loaded?' lkx':''),title:off?'Stuknij, żeby włączyć – znowu dostaje miejsca':prep?'Stuknij, żeby ustawić wolne albo zastępstwo':'Stuknij, żeby wyłączyć – nie jedzie, nie dostaje miejsc',onclick:()=>{if(lockStop())return;if(off){setOff(b,false);return}if(vac||prep){subDlg(b);return}if(k&&!confirm('Wyłączyć '+b+'? Jego '+k+' miejsc trafi do Nieprzypisanych.'))return;setOff(b,true)}},(vac?'🏖 ':'')+(off?'⏸ ':'')+b+(off||prep?'':' · '+k)+(prep&&subOf(b)?' → '+subOf(b):(vac?' · wolne':'')+(vac&&!off?'!':'')))}))}
 function stepBar(){const id=loaded?sid(title):'',pl=pool.filter(x=>!x.helper).length,any=drivers.some(n=>lists[n].length),SH=(store.shr||{})[id],DS=(store.dsent||{})[id],MS=(store.msent||{})[id];
@@ -404,7 +404,7 @@ seenU.forEach((x,i)=>{const d=new Date(x.t),now=Date.now()-x.t<3*60e3;el.append(
 function seenStart(fdb,me){if(!me)return;seenMe=String(me.email||'').toLowerCase();const col=fdb.collection('obecnosc');const ping=()=>{if(document.visibilityState==='hidden')return;col.doc(me.uid).set({e:me.email||'',t:Date.now()}).catch(()=>{})};
 ping();setInterval(ping,120e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
 let tries=0;const dg=t=>{const e=document.getElementById('seenDiag');if(e)e.textContent=t};const sub=()=>col.onSnapshot(qs=>{seenU=qs.docs.map(d=>d.data()).filter(x=>x&&x.t).sort((a,b)=>b.t-a.t);dg('Lista „Ostatnio w aplikacji”: dostęp OK ('+seenU.length+').');seenRender()},e=>{const el=document.getElementById('seen');if(el)el.hidden=true;const c=(e&&e.code)||'błąd';dg(c==='permission-denied'?'Lista „Ostatnio w aplikacji”: brak dostępu (widzi ją tylko właściciel).':'Lista „Ostatnio w aplikacji”: błąd '+c+'.');if(c!=='permission-denied'&&++tries<4)setTimeout(sub,30e3)});sub();setInterval(seenRender,60e3)}
-const APPV='v10.66-fb';
+const APPV='v10.67-fb';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=/(v\d+\.\d+-fb)<\/span><\/h1>/.exec(t);if(m&&m[1]!==APPV){const k='trasy:upd';let n=0;try{n=+sessionStorage.getItem(k)||0}catch(_){}if(n>2)return;try{sessionStorage.setItem(k,n+1)}catch(_){}toast('Nowa wersja '+m[1]+' – odświeżam…',3000);setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),1200)}}catch(_){}}
 setTimeout(checkUpd,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 let DRV={};
@@ -922,8 +922,11 @@ const r5=p=>Math.round(p[0]*1e5)/1e5+','+Math.round(p[1]*1e5)/1e5;
 const rtId=(a,b,pr)=>r5(a)+'>'+r5(b)+'|'+pr;
 const rtSame=(a,b)=>km(a,b)<.02;
 function rtGet(a,b,pr){if(rtSame(a,b))return{k:0,m:0,p:''};return RT.m.get(rtId(a,b,pr))||null}
-function rtMin(a,b,pr,t,dr){const L=rtGet(a,b,pr);if(L)return Math.max(1,L.m);return RT.k?Math.max(2,drvBase(a,b)*RT.k):driveMin(a,b,t)*dr}
-function rtPts(n){const D=x=>depOf(baseOf(n),x),P=[];const s=depG(D('s')),e=depG(D('e'));if(s)P.push(s);lists[n].forEach(it=>{const p=mapPos(it);if(p&&+p[0]>50&&+p[0]<61&&+p[1]>2&&+p[1]<20)P.push([+p[0],+p[1]])});if(e&&P.length>1)P.push(e);return P}
+function rtMin(a,b,pr,t,dr){const L=rtGet(a,b,pr);if(L)return Math.max(1,L.m);return RT.k?Math.max(2,rtEst(a,b)):driveMin(a,b,t)*dr}
+// A leg not asked for yet: learned from known legs of similar length nearby. Short city legs are slow, long ones on the motorway are fast, so one average misleads.
+function rtEst(a,b){const id=r5(a)+'>'+r5(b);if(!RT.em)RT.em=new Map();let v=RT.em.get(id);if(v!=null)return v;const B=drvBase(a,b),x=Math.log(B),la=(+a[0]+ +b[0])/2,lo=(+a[1]+ +b[1])/2;let w=0,q=0;for(const L of RT.L||[]){const dx=(L.x-x)/.35,da=(L.a-la)*111,db=(L.o-lo)*62.8,k=Math.exp(-dx*dx/2)*(Math.exp(-(da*da+db*db)/72)+.03);w+=k;q+=k*L.r}v=B*(w>1e-4?Math.max(.5,Math.min(3,Math.exp(q/w))):RT.k||1);RT.em.set(id,v);return v}
+function rtLeg(a,b,pr){const L=rtGet(a,b,pr);return L?Math.max(1,L.m):rtEst(a,b)}
+function rtPts(n,R=lists[n]){const D=x=>depOf(baseOf(n),x),P=[];const s=depG(D('s')),e=depG(D('e'));if(s)P.push(s);R.forEach(it=>{const p=mapPos(it);if(p&&+p[0]>50&&+p[0]<61&&+p[1]>2&&+p[1]<20)P.push([+p[0],+p[1]])});if(e&&P.length>1)P.push(e);return P}
 function rtSum(n){const P=rtPts(n),pr=rtProf(n);let k=0,m=0;for(let i=1;i<P.length;i++){const L=rtGet(P[i-1],P[i],pr);if(!L)return null;k+=L.k;m+=L.m}return P.length>1?{k,m}:null}
 function rtReady(n){if(!rtOn()||RT.err)return true;if(!RT.ready)return false;const P=rtPts(n),pr=rtProf(n);for(let i=1;i<P.length;i++)if(!rtGet(P[i-1],P[i],pr)&&!RT.bad.has(rtId(P[i-1],P[i],pr)))return false;return true}
 function polyEnc(P){let o='',a=0,b=0;const e=v=>{v=v<0?~(v<<1):v<<1;while(v>=32){o+=String.fromCharCode((32|(v&31))+63);v>>=5}o+=String.fromCharCode(v+63)};for(const p of P){const x=Math.round(p[0]*1e5),y=Math.round(p[1]*1e5);e(x-a);e(y-b);a=x;b=y}return o}
@@ -932,7 +935,7 @@ function polyThin(P,tol=.012){if(P.length<3)return P;const keep=new Uint8Array(P
 function rtDb(){return new Promise((ok,no)=>{const r=indexedDB.open('trasy-rt',1);r.onupgradeneeded=()=>r.result.createObjectStore('l');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 const rtLoad=(async()=>{try{const d=await rtDb(),o=d.transaction('l').objectStore('l'),get=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}),K=o.getAllKeys(),V=o.getAll(),ks=await get(K),vs=await get(V),old=[];ks.forEach((k,i)=>{if(Date.now()-(vs[i].t||0)<30*864e5)RT.m.set(k,vs[i]);else old.push(k)});if(old.length){const w=d.transaction('l','readwrite').objectStore('l');old.forEach(k=>w.delete(k))}d.close()}catch(_){}rtRatio();RT.ready=true;if(RT.m.size&&rtOn())setTimeout(()=>{if(loaded&&!liveBusy())render()},0)})();
 async function rtStore(E){try{const d=await rtDb(),w=d.transaction('l','readwrite').objectStore('l');E.forEach(([k,v])=>w.put(v,k));d.close()}catch(_){}}
-function rtRatio(){const R=[];for(const[k,L]of RT.m){const[a,b]=k.split('|')[0].split('>').map(x=>x.split(',').map(Number));if(L.k>1)R.push(L.m/drvBase(a,b))}RT.k=R.length>=15?Math.max(.4,Math.min(2.5,med(R))):null}
+function rtRatio(){const R=[];RT.em=null;RT.L=[];for(const[k,L]of RT.m){const[a,b]=k.split('|')[0].split('>').map(x=>x.split(',').map(Number));if(L.k>1)R.push(L.m/drvBase(a,b));if(L.m>0&&!rtSame(a,b)){const B=drvBase(a,b);RT.L.push({x:Math.log(B),r:Math.log(L.m/B),a:(a[0]+b[0])/2,o:(a[1]+b[1])/2})}}RT.k=R.length>=15?Math.max(.4,Math.min(2.5,med(R))):null}
 function rtUse(add){const mo=new Date().toISOString().slice(0,7);let u={};try{u=JSON.parse(localStorage.getItem('trasy:rtu')||'{}')}catch(_){}if(u.m!==mo)u={m:mo,n:0};if(add){u.n+=add;try{localStorage.setItem('trasy:rtu',JSON.stringify(u))}catch(_){}}return u.n}
 class RtErr extends Error{constructor(c,m){super(m);this.c=c}}
 async function rtCall(P,n,key){const t=truckOf(n),q=new URLSearchParams({key:key||rtKey(),travelMode:'truck',routeType:'fastest',traffic:'false',avoid:'ferries',vehicleCommercial:'true'});
@@ -942,10 +945,10 @@ try{const sv=lists[n].reduce((a,it)=>a+svcOf(it),0),d=new Date(titleTs());d.setH
 const c=new AbortController(),tm=setTimeout(()=>c.abort(),20e3);try{rtUse(1);const x=await fetch('https://api.tomtom.com/routing/1/calculateRoute/'+P.map(r5).join(':')+'/json?'+q,{signal:c.signal});
 if(!x.ok)throw new RtErr(x.status,'HTTP '+x.status);const j=await x.json(),L=((j.routes||[])[0]||{}).legs||[];if(L.length!==P.length-1)throw new RtErr(400,'legs');
 return L.map(l=>({k:Math.round(l.summary.lengthInMeters/100)/10,m:Math.round(l.summary.travelTimeInSeconds/6)/10,p:polyEnc(polyThin((l.points||[]).map(p=>[p.latitude,p.longitude]))),t:Date.now()}))}finally{clearTimeout(tm)}}
-async function rtRun(show){if(RT.busy||!RT.ready||!loaded||DRVMODE||!rtKey()||navigator.onLine===false||Date.now()<RT.wait)return;
+async function rtRun(show,W){if(RT.busy||!RT.ready||!loaded||DRVMODE||!rtKey()||navigator.onLine===false||Date.now()<RT.wait)return;
 if(!show){const d=new Date();d.setHours(0,0,0,0);if(!rtOn()||titleTs()<d.getTime())return}
 if(geoBusy)return;
-const J=[];for(const n of drivers){if(!lists[n].length)continue;const pr=rtProf(n),P=rtPts(n);let c=null;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(rtGet(a,b,pr)||RT.bad.has(rtId(a,b,pr))){c=null;continue}if(!c){c={n,pr,P:[a]};J.push(c)}c.P.push(b)}}
+const J=[];for(const n of drivers){const R=(W||lists)[n]||[];if(!R.length)continue;const pr=rtProf(n),P=rtPts(n,R);let c=null;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(rtGet(a,b,pr)||RT.bad.has(rtId(a,b,pr))){c=null;continue}if(!c){c={n,pr,P:[a]};J.push(c)}c.P.push(b)}}
 if(!J.length)return;RT.busy=true;let got=0;const put=(j,L)=>{const E=L.map((l,i)=>[rtId(j.P[i],j.P[i+1],j.pr),l]).filter((x,i)=>!rtSame(j.P[i],j.P[i+1]));E.forEach(([k,v])=>RT.m.set(k,v));rtStore(E);got+=E.length};
 const nap=()=>new Promise(r=>setTimeout(r,260));RT.left=J.length;
 try{for(const j of J){if(RT.hook)RT.hook();
@@ -954,8 +957,8 @@ try{put(j,await rtCall(j.P,j.n));RT.err=''}catch(e){if(e.c!==400)throw e;
 for(let i=1;i<j.P.length;i++){const p=[j.P[i-1],j.P[i]];if(rtSame(...p))continue;await nap();try{put({...j,P:p},await rtCall(p,j.n))}catch(e2){if(e2.c!==400)throw e2;RT.bad.set(rtId(...p,j.pr),j.n)}}}
 RT.left--;await nap()}}
 catch(e){RT.err=e.c===401||e.c===403?'TomTom odrzucił klucz – sprawdź go w ustawieniach.':e.c===429?'Limit zapytań TomTom – spróbuję za kilka minut.':'Brak połączenia z TomTom.';RT.wait=Date.now()+(e.c===401||e.c===403?60:5)*60e3}
-RT.busy=false;RT.left=0;if(got){rtRatio();if(rtOn()&&!liveBusy()&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))&&!document.querySelector('dialog[open]:not(#rm)'))render()}
-if(RT.hook)RT.hook(true)}
+RT.busy=false;RT.left=0;if(got){rtRatio();if(!W&&rtOn()&&!liveBusy()&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))&&!document.querySelector('dialog[open]:not(#rm)'))render()}
+if(RT.hook)RT.hook(true);return got}
 const hm2=m=>{m=Math.round(m);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'};
 let rtSel='';
 function rtSet(L){const S=SET(),box=h('div',{class:'card plain',style:'margin-top:12px'});L.append(box);const has=!!rtKey();
@@ -2095,7 +2098,7 @@ function planAvailable(n){
  return !isOff(n)&&!(day&&vacOn(d,day))&&!lkOther(title,b)&&drvStartOf(n)==null&&!lists[n].some(doneOf)
 }
 function planStamp(){
- return JSON.stringify([title,wd,drivers,loaded,locked,LIM,DRVMODE,stSig(),store.set,store.st,store.due,store.dfx,store.exc,store.subs,store.subu,store.subf,store.subp,drivers.map(n=>[planAvailable(n),startOf(n)]),pool.map(doneOf)])
+ return JSON.stringify([title,wd,drivers,loaded,locked,LIM,DRVMODE,stSig(),store.set,store.st,store.due,store.dfx,store.exc,store.subs,store.subu,store.subf,store.subp,drivers.map(n=>[planAvailable(n),chainSrc(n)?null:startOf(n)]),pool.map(doneOf)])
 }
 // Fixed places of a driver on a weekday (settings): 1 = his place, -1 = he does not go there that day, 0 = no rule.
 const zFold=x=>String(x??'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ø/g,'o').replace(/æ/g,'ae').replace(/[^a-z0-9]+/g,' ').trim(),zMem=new Map();
@@ -2238,7 +2241,7 @@ function planOrder(n,R,night){
  {const P=R.filter(isPick);if(P.length){const A0=R.filter(x=>!isPick(x)),A=A0.length>1?planOrder(n,A0,night):A0;return A.concat(pickOrder(n,A,P))}}
  if(R.length<2)return R;const free=R.filter(x=>!x.helper),HL=[];R.forEach((x,i)=>{if(x.helper)HL.push([i,x])});
  const N=free.length,put=L=>{L=L.slice();HL.forEach(([i,x])=>L.splice(Math.min(i,L.length),0,x));return L};if(N<2)return R;
- const S=SET(),W=free.map(x=>planPos(x)),A=depOf(baseOf(n),'s')?.g||null,E=depOf(baseOf(n),'e')?.g||null,leg=(a,b)=>!a||!b||a===b?0:driveMin0(a,b),
+ const S=SET(),W=free.map(x=>planPos(x)),A=depOf(baseOf(n),'s')?.g||null,E=depOf(baseOf(n),'e')?.g||null,leg=(a,b)=>!a||!b||a===b?0:SHO!=null&&rtOn()&&RT.k?rtLeg(a,b,rtProf(n)):driveMin0(a,b),
   D=W.map(a=>W.map(b=>leg(a,b))),D0=W.map(a=>leg(A,a)),D9=W.map(a=>leg(a,E)),st=startOf(n),ig=tmin(S.t)??360,DF=dmOf(personOf(baseOf(n))),sv=free.map(x=>+x.svc>0?svcOf(x):svcOf(x)*DF.sv),io=ioOf(n);
  const win=free.map(x=>{const d=tmin(dueOf(x));if(d!=null)return[fixOf(x)?d:null,d];if(io)return ownT(x);let a=tmin(winS(x)),b=tmin(winE(x));if(b!=null&&b<=ig&&!(ownWin(x)||[])[1]){b=null;if(!(ownWin(x)||[])[0])a=null};return[a,b]});
  const K=free.map(key),F=K.map(k=>{const e=hist[k];return e&&e.r[1]?e.r[0]/e.r[1]:null}),Q=hOrderData(K,n).W;
@@ -2297,7 +2300,7 @@ function planRefine(work,eligible,placed,left,cands,pos,share,ok){
  const all=eligible.flatMap(n=>work[n]).concat(cands.filter(x=>left.has(x)&&pos(x)));
  for(const x of all){W.set(x,pos(x));sv.set(x,svcOf(x));if((placed.has(x)||left.has(x))&&!corOf(x))mov.add(x)}
  for(const n of eligible)dep.set(n,[depOf(baseOf(n),'s')?.g||null,depOf(baseOf(n),'e')?.g||null]);
- const mem=new Map(),leg=(a,b)=>{if(!a||!b)return 0;let m=mem.get(a);if(!m)mem.set(a,m=new Map());let v=m.get(b);if(v==null){v=a===b?0:driveMin0(a,b);m.set(b,v)}return v};
+ const mem=new Map(),leg=(a,b)=>{if(!a||!b)return 0;let m=mem.get(a);if(!m)mem.set(a,m=new Map());let v=m.get(b);if(v==null){v=a===b?0:SHO!=null&&rtOn()&&RT.k?rtLeg(a,b,rtProf(eligible[0])):driveMin0(a,b);m.set(b,v)}return v};
  // Opposite directions: two stops, both 18+ km from the start and more than 110 degrees apart.
  const zm=new Map(),no=(n,x)=>{const k=baseOf(n);let m=zm.get(x);if(!m)zm.set(x,m={});return m[k]??(m[k]=zoneOf(n,x)<0)};
  const pal=x=>qv(x,'AntalPaller')+(qv(x,'AntalHalvPaller')+qv(x,'AntalBure'))/2,pe=R=>R.reduce((t,x)=>t+pal(x),0),lm=new Map(eligible.map(n=>[n,limInfo(n,[])]));
@@ -2370,6 +2373,14 @@ function planRefine(work,eligible,placed,left,cands,pos,share,ok){
    if(good&&d<0&&bad()<=b0+HRS.tr){if(X===b)for(const x of save[n])if(placed.has(x))placed.set(x,b);for(const[x,m]of to)placed.set(x,m);break}
    for(const m in save)work[m]=save[m]}}
  for(const n of extras){const b=baseOf(n);if(work[n].length&&work[b]&&!work[b].length&&eligible.includes(b)){work[b]=work[n];work[n]=[];for(const x of work[b])if(placed.has(x))placed.set(x,b)}}
+ // Shortest plan: a stop that would be late goes to another driver who can make it, even when that is a longer way.
+ if(SHO!=null)for(let r=0;r<8;r++){const late=n=>work[n].length?planMeasure(n).bad.size:0,L=new Map(eligible.map(n=>[n,late(n)])),from=eligible.filter(n=>L.get(n));if(!from.length)break;
+  const c1=(n,R)=>cost(n,R)+hsum(n,R)+dirs(n,R);let hit=null;
+  for(const n of from){const R=work[n],n0=c1(n,R);for(const x of R){if(!mov.has(x))continue;const rest=R.filter(y=>y!==x);work[n]=rest;const ln=late(n);work[n]=R;
+   for(const m of eligible){if(m!==n&&(no(m,x)||isExtra(m)&&!work[m].length))continue;const T=m===n?rest:work[m],m0=m===n?0:c1(m,T);if(m!==n&&!fits(m,T.concat(x),T))continue;
+    for(let j=0;j<=T.length;j++){if(!okPos([x],T,j))continue;const Q=T.slice();Q.splice(j,0,x);const d=c1(m,Q)-m0+(m===n?0:c1(n,rest))-n0;if(d>150||hit&&d>=hit.d+400)continue;
+     const sv0=work[m];work[m]=Q;const g=L.get(n)+(m===n?0:L.get(m))-late(m)-(m===n?0:ln);work[m]=sv0;if(g>0&&(!hit||g>hit.g||g===hit.g&&d<hit.d))hit={g,d,n,m,x,rest,Q}}}}}
+  if(!hit)break;work[hit.n]=hit.rest;work[hit.m]=hit.Q;if(placed.has(hit.x))placed.set(hit.x,hit.m);moves++}
  return moves}
 function planTrial(smart,whole=false,only=null){
  // Planning a whole day again: what the app itself saved for this day must not teach it.
@@ -2382,12 +2393,23 @@ function planTrial(smart,whole=false,only=null){
   if(!two(p))return p;
   const q=planTrial1(smart,whole,only);let best=less(q,p)?q:p;if(q.how&&best===q){const d=far(()=>planTrial0(smart,whole,only),q.how);if(less(d,best))best=d}return best})}
 // Shortest plan for an unusual day: habits hardly count, but opening hours, truck limits and the planner's own rules do. A few weights are tried and the best is kept.
-function planShort(){const val=v=>[v.unassigned,drivers.filter(n=>isExtra(n)&&v.work[n].length).length,v.totals.reduce((t,m)=>t+m.bad.size,0),v.drive];let best=null;
+// Stops that would be reached less than 10 minutes before closing: one jam and they are late.
+function planTight(v){const o=lists;try{lists=v.work;return drivers.reduce((t,n)=>t+(lists[n].length?[...etaMap(n)].filter(([x,e])=>e.end&&!fixOf(x)&&!e.bad&&tmin(e.end)-tmin(e.eta)<10).length:0),0)}finally{lists=o}}
+const shortVal=v=>[v.unassigned,drivers.filter(n=>isExtra(n)&&v.work[n].length).length,v.totals.reduce((t,m)=>t+m.bad.size,0),v.drive+8*planTight(v)];
+// The same plan measured again, after exact road times came in.
+function planAgain(v){const o=lists;try{lists=v.work;v.totals=v.totals.map(m=>({...m,...planMeasure(m.n)}));v.drive=v.totals.reduce((t,m)=>t+m.drive,0);v.end=v.totals.length?hmf(Math.max(...v.totals.map(m=>m.end))):'—';v.blocked=v.totals.filter(m=>m.problems.length&&v.changes.includes(m.n));return v}finally{lists=o}}
+// Ask for the real road times of the proposed routes and plan again with them, until nothing new is asked.
+async function planRoads(p,make,pick){const all=[p];for(let r=0;r<3;r++){for(let i=0;RT.busy&&i<60;i++)await new Promise(z=>setTimeout(z,250));let got=0;try{got=await rtRun(true,p.work)}catch(_){}if(!got)break;freeStart(()=>all.forEach(planAgain));if(r===2)break;p=make();all.push(p)}
+ if(!pick)return p;return all.reduce((b,q)=>{const x=pick(q),y=pick(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]<y[i]?q:b;return b})}
+// A start worked out for the old route says nothing about the new one: plan without it, work it out again afterwards.
+function freeStart(f){const id=sid(title),S=(store.st||{})[id],A=(store.sa||{})[id];if(!S||!A)return f();const keep={...S};for(const n in A)delete S[n];try{return f()}finally{for(const n in S)delete S[n];Object.assign(S,keep)}}
+function newStarts(L,all){const id=sid(title);for(const n of L){const S=(store.st||{})[id]||{},was=isAuto(n);if(!lists[n].length||drvStartOf(n)!=null||chainSrc(n))continue;if(!was&&(!all||S[n]))continue;if(was){delete S[n];delete store.sa[id][n]}autoStart(n,true)}}
+function planShort(){const val=shortVal;let best=null;
  for(const w of [.35,.1,.02]){let p;try{SHO=w;p=planTrial(true,true)}finally{SHO=null}if(!best){best=p;continue}const x=val(p),y=val(best);for(let i=0;i<4;i++)if(x[i]!==y[i]){if(x[i]<y[i])best=p;break}}return best}
 const PLN={classic:'Klasyczny',smart:'Nowy · 10.2',short:'Najkrótszy'};
 // The search takes seconds and blocks the screen, so say it first and let the phone draw it.
 function busyPlan(fn){if(document.getElementById('plbusy'))return;const b=h('div',{id:'plbusy',role:'status',style:'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px'},h('div',{style:'background:var(--card,#222);color:var(--tx,#fff);border-radius:14px;padding:18px 20px;text-align:center;max-width:320px;font-size:16px'},h('b',{style:'display:block;margin-bottom:6px'},'Układam trasy…'),h('div',{},'Sprawdzam dużo układów. Zwykle kilka sekund, w trudny dzień do minuty. Nie zamykaj aplikacji.')));
- (document.querySelector('dialog[open]')||document.body).append(b);setTimeout(()=>{try{fn()}finally{b.remove()}},80)}
+ (document.querySelector('dialog[open]')||document.body).append(b);setTimeout(()=>{let q;try{q=fn()}catch(e){b.remove();throw e}if(q&&q.then)q.finally(()=>b.remove());else b.remove()},80)}
 function planTrial1(smart,whole=false,only=null){
  let p=planTrial0(smart,whole,only),k;const two=q=>drivers.filter(n=>isExtra(n)&&q.work[n].length).length;k=two(p);
  // Waiting for a late opening must not cost a second trip: share the stops without opening hours, then order with them.
@@ -2537,7 +2559,7 @@ function planCompare(whole=false,only=null){
   box=(cl,...c)=>h('div',{class:cl},...c),btn=(s,fn,cl='')=>h('button',{type:'button',class:'keep '+cl,onclick:fn},s),
   exit=()=>dialog.close(),txt=x=>x.helper?x.label:g(x,'Leveringsnavn')||g(x,'Leveringsadresse'),
   dest=r=>r?dLab(r.n)+' · '+(r.i+1):'Nieprzypisane';
- let classic,smart,short=null,stamp,refs,hsig,chosen=planMode;const histSig=()=>JSON.stringify([Object.keys(store.src||{}).map(i=>i+(store.src[i].i||'')),store.cor,store.dpref,store.cust,store.set]);
+ let road=false,classic,smart,short=null,stamp,refs,hsig,chosen=planMode;const histSig=()=>JSON.stringify([Object.keys(store.src||{}).map(i=>i+(store.src[i].i||'')),store.cor,store.dpref,store.cust,store.set]);
  function current(){return chosen==='short'?short:chosen==='smart'?smart:classic}
  function apply(){
   if(!loaded||locked||LIM||DRVMODE||title!==startTitle){exit();return}
@@ -2545,17 +2567,18 @@ function planCompare(whole=false,only=null){
   const p=current();
   if(!p.changes.length){exit();toast('Trasy zostają tak, jak są.',3000);return}if(p.changes.some(n=>!planAvailable(n))){toast('Plan się zmienił. Porównaj ponownie.',6000);return}
   if(p.blocked.length&&!confirm('Przekroczony limit lub godziny na trasie: '+p.blocked.map(m=>dLab(m.n)+' ('+m.problems.join(', ')+')').join('; ')+'.\n\nZastosować mimo to?'))return;
-  const again=whole&&chosen!=='classic'&&hsig===histSig()?p:chosen==='short'?planShort():planTrial(chosen==='smart',whole,only);
+  const again=whole&&chosen!=='classic'&&hsig===histSig()?p:freeStart(()=>chosen==='short'?planShort():planTrial(chosen==='smart',whole,only));
   if(drivers.some(n=>again.work[n].length!==p.work[n].length||again.work[n].some((x,i)=>x!==p.work[n][i]))){exit();toast('Zmieniły się propozycje. Porównaj ponownie.',6000);return}
   // Keep the other plans next to the chosen one, so they can be switched on the page.
   let pv=null;if(!only){const ids=q=>drivers.map(n=>q.work[n].map(x=>x.id).join()).join('|'),mine=ids(p);pv={t:title,on:chosen,b:stSig()};for(const [ot,q] of [['classic',classic],['smart',smart],['short',short]]){if(ot===chosen||!q||ids(q)===mine)continue;const ol={...lists},op=pool,au=[...q.placed].map(([x])=>[x,x.auto]);try{for(const [x] of q.placed)x.auto=ot!=='classic'?'h':false;for(const n of drivers)lists[n]=q.work[n];pool=q.rest;pv[ot]=stSig()}finally{for(const n of drivers)lists[n]=ol[n];pool=op;au.forEach(([x,a])=>{x.auto=a})}}if(!['classic','smart','short'].some(k=>pv[k]))pv=null}
   for(const [x,n] of p.placed){x.auto=chosen!=='classic'?'h':false;x.mvTo=null}
   for(const n of p.changes)lists[n]=p.work[n];
-  pool=p.rest;SEL.n=null;SEL.ids.clear();undoM=null;exit();if(!only)pvSave(pv);mvSkip=true;for(const k in STALE)delete STALE[k];render();toast('Zastosowano plan · pozostało: '+p.unassigned,5000)
+  pool=p.rest;SEL.n=null;SEL.ids.clear();undoM=null;exit();if(!only)pvSave(pv);mvSkip=true;for(const k in STALE)delete STALE[k];newStarts(p.changes,chosen==='short');render();toast('Zastosowano plan · pozostało: '+p.unassigned,5000)
  }
  function compute(){
   hsig=histSig();stamp=planStamp();refs=[...pool.map((x,i)=>[x,'',i]),...drivers.flatMap(n=>lists[n].map((x,i)=>[x,n,i]))];
-  classic=planTrial(false,whole,only);smart=planTrial(true,whole,only);short=chosen==='short'&&whole?planShort():null;if(chosen==='short'&&!short)chosen='smart';paint()
+  const mk=()=>planTrial(true,whole,only);freeStart(()=>{classic=planTrial(false,whole,only);smart=mk();short=chosen==='short'&&whole?planShort():null});if(chosen==='short'&&!short)chosen='smart';road=!!(whole&&rtOn()&&RT.ready&&navigator.onLine!==false);paint();
+  if(road)return(async()=>{try{smart=await planRoads(smart,()=>freeStart(mk));if(short)short=await planRoads(short,()=>freeStart(planShort),v=>freeStart(()=>shortVal(v)));freeStart(()=>planAgain(classic))}finally{road=false;if(dialog.isConnected){hsig=histSig();paint()}}})()
  }
  function paint(){
   const p=current(),summary=box('plGrid'),head=box('plRow',h('strong',{},'Porównaj trasy'),btn('Zamknij',exit));
@@ -2570,7 +2593,7 @@ function planCompare(whole=false,only=null){
    b.setAttribute('aria-pressed',String(mode===chosen));
    b.append(box('plSub','Bez trasy: '+r.unassigned),box('plSub','Jazda: '+r.drive+' min'),box('plSub','Koniec: '+r.end),box('plSub','Trasy z alertem: '+r.totals.filter(t=>t.problems.length).length));summary.append(b)
   }
-  if(whole&&!only){const b=btn('Najkrótszy',()=>{if(short){chosen='short';paint()}else busyPlan(()=>{chosen='short';try{short=planShort()}catch(e){chosen='smart';throw e}paint()})},chosen==='short'?'plActive':'');b.style.gridColumn='1 / -1';b.setAttribute('aria-pressed',String(chosen==='short'));
+  if(whole&&!only){const b=btn('Najkrótszy',()=>{if(short){chosen='short';paint()}else busyPlan(()=>{chosen='short';try{short=freeStart(planShort)}catch(e){chosen='smart';throw e}if(!(rtOn()&&RT.ready)){paint();return}return planRoads(short,()=>freeStart(planShort),v=>freeStart(()=>shortVal(v))).then(v=>{short=v;if(dialog.isConnected){hsig=histSig();paint()}})})},chosen==='short'?'plActive':'');b.style.gridColumn='1 / -1';b.setAttribute('aria-pressed',String(chosen==='short'));
    b.append(...(short?[box('plSub','Bez trasy: '+short.unassigned+' · Jazda: '+short.drive+' min · Koniec: '+short.end),box('plSub','Trasy z alertem: '+short.totals.filter(t=>t.problems.length).length)]:[box('plSub','Na dni wyjątkowe: pomija przyzwyczajenia, pilnuje godzin, limitów i Twoich zasad. Naciśnij, żeby policzyć.')]));summary.append(b)}
   dialog.append(summary,box('plSub','Szacunki przy obecnych startach. Porównaj liczbę dostaw przed oceną czasu. Limity z ustawień, brak limitu = bez kontroli.'))
   const details=h('details',{},h('summary',{},'Jak liczone są punkty?'),box('plSub','35% dodatkowa droga i czas jazdy · 25% historia · 15% ten dzień tygodnia · 15% koniec · 10% obciążenie. Potem program przenosi miejsca między trasami, żeby każda trzymała się swojej okolicy. Odległości z pozycji GPS lub przybliżenia, bez nawigacji drogowej. Rozpoczęte i zablokowane trasy pozostają bez zmian.'))
@@ -2594,7 +2617,7 @@ function planCompare(whole=false,only=null){
   }
   if(!only)dialog.append(other);
   const disabled=locked||(!p.changes.length&&!!pool.length);
-  const ok=btn(!p.changes.length?'Zostaw obecny':chosen==='smart'?'Zastosuj nowy':chosen==='short'?'Zastosuj najkrótszy':'Zastosuj klasyczny',apply,'plActive');ok.disabled=!!disabled;
+  const ok=btn(!p.changes.length?'Zostaw obecny':chosen==='smart'?'Zastosuj nowy':chosen==='short'?'Zastosuj najkrótszy':'Zastosuj klasyczny',apply,'plActive');ok.disabled=!!disabled||road;if(road)ok.textContent='Sprawdzam czasy po ulicach…';
   dialog.append(box('plBottom',box('plWarning',locked?'Plan zablokowany':p.blocked.length?'Przekroczony limit lub godziny na trasie: '+p.blocked.map(m=>dLab(m.n)).join(', '):!p.changes.length?'To jest obecny układ tras.':p.unassigned?'Pozostanie bez trasy: '+p.unassigned:''),box('plRow',btn('Anuluj',exit),ok)));
   dialog.scrollTop=0
  }
